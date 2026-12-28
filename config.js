@@ -1,1 +1,6 @@
-Ly8g0JDQtNGA0LXRgSDQvtCx0YnQtdCz0L4g0LHRjdC60LXQvdC00LAgKENsb3VkZmxhcmUgV29ya2VyLCDQv9Cw0L/QutCwIHdvcmtlci8pLgovLyDQodCw0LnRgiDRgNCw0LHQvtGC0LDQtdGCINGH0LXRgNC10Lcg0L7QsdGJ0LjQuSBBUEk7INC00LDQvdC90YvQtSAo0LfQsNGP0LLQutC4LCDRgdC+0YHRgtCw0LIsINC/0LDRgNC+0LvRjCkg0YXRgNCw0L3QuNGCINGB0LXRgNCy0LXRgC4KLy8g0KfRgtC+0LHRiyDQvtGC0LrQu9GO0YfQuNGC0Ywg0YHQtdGA0LLQtdGAINC4INCy0LXRgNC90YPRgtGM0YHRjyDQuiDQu9C+0LrQsNC70YzQvdC+0LzRgyDRgNC10LbQuNC80YMsINC+0YHRgtCw0LLRjNGC0LUg0YHRgtGA0L7QutGDINC/0YPRgdGC0L7QuTogYXBpQmFzZTogJycKd2luZG93LlJBWVRfQ09ORklHID0gewogIGFwaUJhc2U6ICdodHRwczovL3JheXQtZmFtcS1hcGkuY3JpbWluYWxpa3Mud29ya2Vycy5kZXYnCn07Cg==
+// Адрес общего бэкенда (Cloudflare Worker, папка worker/).
+// Сайт работает через общий API; данные (заявки, состав, пароль) хранит сервер.
+// Чтобы отключить сервер и вернуться к локальному режиму, оставьте строку пустой: apiBase: ''
+window.RAYT_CONFIG = {
+  apiBase: 'https://rayt-famq-api.criminaliks.workers.dev'
+};
