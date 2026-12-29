@@ -1157,7 +1157,7 @@
   });
 
   $('#btn-reset').addEventListener('click', function () {
-    if (!window.confirm('Сбросить всё: удалить все заявки, весь состав и вернуть пароль по умолчанию?')) return;
+    if (!window.confirm('Сбросить всё: удалить все заявки и весь состав? Это действие нельзя отменить.')) return;
 
     if (REMOTE) {
       apiRequest('POST', '/api/admin/reset', {}, adminPass)
