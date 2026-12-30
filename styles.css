@@ -307,6 +307,25 @@ button { cursor: pointer; }
   color: #fff;
 }
 
+[data-discord-link].is-locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+[data-discord-link].is-locked:hover {
+  box-shadow: none;
+}
+
+.btn--discord-top.is-locked:hover {
+  background: rgba(88, 101, 242, 0.16);
+  border-color: rgba(88, 101, 242, 0.7);
+  color: #c9ceff;
+}
+
+.btn--discord.is-locked:hover {
+  background: #5865f2;
+}
+
 @media (max-width: 640px) {
   .btn--discord-top span { display: none; }
   .btn--discord-top { padding: 10px 12px; }
