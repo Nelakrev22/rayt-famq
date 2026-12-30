@@ -496,30 +496,65 @@
     });
   })();
 
-  /* ── Вкладка «Регистрация на ВС» (Капты и сборы) ─────── */
+  /* ── Вкладки в шапке: «Регистрация на ВС» и «Состав семьи» ── */
 
   var eventsView = false;
+  var rosterView = false;
+
+  function syncViewTabs() {
+    document.body.classList.toggle('events-view', eventsView);
+    document.body.classList.toggle('roster-view', rosterView);
+    $$('[data-events-tab]').forEach(function (t) {
+      t.classList.toggle('is-active', eventsView);
+      t.setAttribute('aria-selected', eventsView ? 'true' : 'false');
+    });
+    $$('[data-roster-tab]').forEach(function (t) {
+      t.classList.toggle('is-active', rosterView);
+      t.setAttribute('aria-selected', rosterView ? 'true' : 'false');
+    });
+  }
+
+  function updateViewHash(hash) {
+    try { window.history.replaceState(null, '', hash || (window.location.pathname + window.location.search)); } catch (e) {}
+  }
 
   function setEventsView(open, opts) {
     open = !!open;
     opts = opts || {};
     if (eventsView === open) {
+      syncViewTabs();
       if (open && window.scrollTo) window.scrollTo(0, 0);
       return;
     }
     eventsView = open;
-    document.body.classList.toggle('events-view', open);
-    $$('[data-events-tab]').forEach(function (t) {
-      t.classList.toggle('is-active', open);
-      t.setAttribute('aria-selected', open ? 'true' : 'false');
-    });
+    if (open) rosterView = false;
+    syncViewTabs();
+    if (window.scrollTo) window.scrollTo(0, 0);
     if (open) {
-      if (window.scrollTo) window.scrollTo(0, 0);
       refreshEvents();
-      try { window.history.replaceState(null, '', '#events'); } catch (e) {}
+      updateViewHash('#events');
     } else {
-      if (window.scrollTo) window.scrollTo(0, 0);
-      try { window.history.replaceState(null, '', opts.hash || (window.location.pathname + window.location.search)); } catch (e) {}
+      updateViewHash(opts.hash);
+    }
+  }
+
+  function setRosterView(open, opts) {
+    open = !!open;
+    opts = opts || {};
+    if (rosterView === open) {
+      syncViewTabs();
+      if (open && window.scrollTo) window.scrollTo(0, 0);
+      return;
+    }
+    rosterView = open;
+    if (open) eventsView = false;
+    syncViewTabs();
+    if (window.scrollTo) window.scrollTo(0, 0);
+    if (open) {
+      renderRoster();
+      updateViewHash('#roster');
+    } else {
+      updateViewHash(opts.hash);
     }
   }
 
@@ -531,18 +566,50 @@
       setEventsView(!eventsView);
       return;
     }
+    var rosterTab = e.target.closest('[data-roster-tab]');
+    if (rosterTab) {
+      e.preventDefault();
+      setRosterView(!rosterView);
+      return;
+    }
     var back = e.target.closest('[data-events-back]');
     if (back) {
       e.preventDefault();
       setEventsView(false);
       return;
     }
-    if (eventsView) {
+    var rosterBack = e.target.closest('[data-roster-back]');
+    if (rosterBack) {
+      e.preventDefault();
+      setRosterView(false);
+      return;
+    }
+    if (eventsView || rosterView) {
       var homeLink = e.target.closest('a.brand, a[href="#home"]');
       if (homeLink) {
         e.preventDefault();
-        setEventsView(false, { hash: '#home' });
+        if (eventsView) setEventsView(false, { hash: '#home' });
+        else setRosterView(false, { hash: '#home' });
+        return;
       }
+      var jump = e.target.closest('a[href^="#"]');
+      if (jump) {
+        var target = jump.getAttribute('href');
+        if (target && target.length > 1) {
+          e.preventDefault();
+          if (eventsView) setEventsView(false, { hash: target });
+          else setRosterView(false, { hash: target });
+          var el = null;
+          try { el = document.querySelector(target); } catch (err) { el = null; }
+          if (el && el.scrollIntoView) window.setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+        }
+      }
+      return;
+    }
+    var rosterLink = e.target.closest('a[href="#roster"]');
+    if (rosterLink) {
+      e.preventDefault();
+      setRosterView(true);
     }
   });
 
@@ -2411,4 +2478,5 @@
     renderAll();
   }
   if (window.location.hash === '#events') setEventsView(true);
+  else if (window.location.hash === '#roster') setRosterView(true);
 })();
