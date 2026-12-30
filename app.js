@@ -318,6 +318,58 @@
   var auth = { token: '', user: null };
   var applyView = 'auto';
   var authModal = $('#auth-modal');
+  var DISCORD_INVITE = 'https://discord.gg/WucvqpRgkP';
+  var pendingDiscord = false;
+
+  function discordLinked(user) {
+    return !!(user && user.discord && user.discord.linked);
+  }
+
+  function updateDiscordLinks() {
+    $$('[data-discord-link]').forEach(function (a) {
+      if (!REMOTE) {
+        a.setAttribute('href', DISCORD_INVITE);
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        a.removeAttribute('aria-disabled');
+        a.classList.remove('is-locked');
+        return;
+      }
+      if (discordLinked(auth.user)) {
+        a.setAttribute('href', DISCORD_INVITE);
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        a.removeAttribute('aria-disabled');
+        a.classList.remove('is-locked');
+        a.setAttribute('title', 'Открыть наш Discord-сервер');
+      } else {
+        a.setAttribute('href', '#');
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+        a.setAttribute('aria-disabled', 'true');
+        a.classList.add('is-locked');
+        a.setAttribute('title', auth.user ? 'Сначала привяжи Discord в личном кабинете' : 'Войди в аккаунт и привяжи Discord, чтобы открыть сервер');
+      }
+    });
+  }
+
+  function openDiscordInvite() {
+    if (!REMOTE) {
+      window.open(DISCORD_INVITE, '_blank', 'noopener');
+      return;
+    }
+    if (!auth.user) {
+      pendingDiscord = true;
+      openAuth('login');
+      return;
+    }
+    if (!discordLinked(auth.user)) {
+      openAuth('account');
+      toast('Чтобы открыть наш Discord, сначала привяжи его в личном кабинете');
+      return;
+    }
+    window.location.href = DISCORD_INVITE;
+  }
 
   function readAuthToken() {
     try {
@@ -421,6 +473,7 @@
     renderUserBox();
     renderApplyState();
     renderAccount();
+    updateDiscordLinks();
   }
 
   function renderAccount() {
@@ -538,6 +591,10 @@
     saveAuthToken(res && res.token ? res.token : '');
     applyView = 'auto';
     applyUser(res && res.user ? res.user : null);
+    if (pendingDiscord) {
+      pendingDiscord = false;
+      setTimeout(openDiscordInvite, 60);
+    }
   }
 
   function logout() {
@@ -598,6 +655,7 @@
     if (!REMOTE) {
       renderUserBox();
       renderApplyState();
+      updateDiscordLinks();
       return;
     }
     handleDiscordReturn();
@@ -605,6 +663,7 @@
     if (!saved) {
       renderUserBox();
       renderApplyState();
+      updateDiscordLinks();
       return;
     }
     auth.token = saved;
@@ -614,13 +673,30 @@
       if (err && err.status === 401) saveAuthToken('');
       renderUserBox();
       renderApplyState();
+      updateDiscordLinks();
     });
   }
 
   (function bindAuthUi() {
     document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick]') : null;
+      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick], [data-discord-link]') : null;
       if (!t) return;
+      if (t.hasAttribute('data-discord-link')) {
+        if (!REMOTE) return;
+        if (!auth.user) {
+          e.preventDefault();
+          pendingDiscord = true;
+          openAuth('login');
+          return;
+        }
+        if (!discordLinked(auth.user)) {
+          e.preventDefault();
+          openAuth('account');
+          toast('Чтобы открыть наш Discord, сначала привяжи его в личном кабинете');
+          return;
+        }
+        return;
+      }
       if (t.hasAttribute('data-open-auth')) { e.preventDefault(); openAuth(t.getAttribute('data-open-auth') || 'login'); return; }
       if (t.hasAttribute('data-open-account')) { e.preventDefault(); openAuth('account'); return; }
       if (t.hasAttribute('data-logout')) { e.preventDefault(); logout(); return; }
