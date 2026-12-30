@@ -386,6 +386,7 @@
       host.innerHTML = '<p class="events-empty">Ближайших событий пока нет. Как только появится запись — она сразу появится здесь.</p>';
       return;
     }
+    var isAdmin = REMOTE && typeof canOpenAdminMenu === 'function' && canOpenAdminMenu();
     host.innerHTML = eventsList.map(function (ev) {
       var cap = Number(ev.capacity) || 0;
       var count = Number(ev.count) || 0;
@@ -404,13 +405,17 @@
           foot = '<button class="btn btn--primary btn--sm" type="button" data-event-join="' + esc(ev.id) + '"' + (canJoin && !eventsBusy[ev.id] ? '' : ' disabled') + '>' + (cap && count >= cap ? 'Мест нет' : 'Присоединиться') + '</button>';
         }
       }
+      var adminFoot = isAdmin
+        ? '<button class="btn btn--danger btn--sm event__admin-del" type="button" data-event-delete="' + esc(ev.id) + '"' + (eventsBusy[ev.id] ? ' disabled' : '') + ' title="Удалить событие с сайта и из Discord">Удалить событие</button>'
+        : '';
+      var footHtml = (foot || adminFoot) ? '<div class="event-card__foot">' + foot + adminFoot + '</div>' : '';
       return '<article class="event-card' + (ev.closed ? ' event-card--closed' : '') + '">' +
         '<div class="event-card__head"><h3>' + (ev.closed ? '🔒 ' : '📋 ') + esc(ev.title) + '</h3><time>' + esc(formatDateTime(ev.createdAt)) + '</time></div>' +
         (ev.description ? '<p class="event-card__desc">' + nl2br(ev.description) + '</p>' : '') +
         '<p class="event-card__count">Участники: <b>' + count + (cap ? ' / ' + cap : '') + '</b>' + (ev.closed ? ' · запись закрыта' : '') + '</p>' +
         (cap ? '<div class="event-card__bar"><span style="width:' + pct + '%"></span></div>' : '') +
         (names ? '<div class="event__tags">' + names + '</div>' : '<p class="event-card__none">Пока никто не записался — будь первым.</p>') +
-        (foot ? '<div class="event-card__foot">' + foot + '</div>' : '') +
+        footHtml +
       '</article>';
     }).join('');
   }
@@ -433,6 +438,31 @@
     var host = $('#events-list');
     if (!host) return;
     host.addEventListener('click', function (e) {
+      var delBtn = e.target.closest('[data-event-delete]');
+      if (delBtn) {
+        var did = delBtn.getAttribute('data-event-delete');
+        if (!REMOTE) { toast('Удаление событий работает на сайте с сервером'); return; }
+        if (!auth.user) { openAuth('login'); return; }
+        if (!canOpenAdminMenu()) { toast('Удалять события могут только босс и заместитель'); return; }
+        var evToDel = eventsList.filter(function (x) { return x.id === did; })[0];
+        if (!window.confirm('Удалить событие' + (evToDel ? ' «' + evToDel.title + '»' : '') + '?\nОно исчезнет с сайта и из Discord (если было опубликовано там).')) return;
+        if (eventsBusy[did]) return;
+        eventsBusy[did] = true;
+        renderEvents();
+        apiRequest('POST', '/api/admin/events/delete', { id: did }, auth.token).then(function (res) {
+          eventsBusy[did] = false;
+          eventsList = eventsList.filter(function (x) { return x.id !== did; });
+          renderEvents();
+          toast('Событие удалено' + (res && res.discordDeleted ? ' (и из Discord)' : ''));
+        }, function (err) {
+          eventsBusy[did] = false;
+          renderEvents();
+          var msg = (err && err.message) || 'Не удалось удалить событие';
+          if (err && err.status === 401) { saveAuthToken(''); applyUser(null); openAuth('login'); msg = 'Сессия закончилась — войди в аккаунт заново'; }
+          toast(msg);
+        });
+        return;
+      }
       var joinBtn = e.target.closest('[data-event-join]');
       var leaveBtn = e.target.closest('[data-event-leave]');
       var btn = joinBtn || leaveBtn;
