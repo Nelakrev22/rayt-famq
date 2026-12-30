@@ -1,4 +1,4 @@
-var CACHE = 'rayt-famq-v1';
+﻿var CACHE = 'rayt-famq-v2';
 var CORE = [
   './',
   'index.html',
@@ -8,7 +8,8 @@ var CORE = [
   'manifest.webmanifest',
   'icon-192.png',
   'icon-512.png',
-  'assets/hero.jpg'
+  'assets/hero.jpg',
+  'assets/hero-winter.jpg'
 ];
 
 self.addEventListener('install', function (event) {

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="ny">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rayt FAMQ — семья на GTA5RP</title>
   <meta name="description" content="Rayt FAMQ — семья на GTA5RP. Состав семьи, роли Босс, Заместитель, Main, Academy и приём заявок онлайн.">
-  <meta name="theme-color" content="#09060f">
+  <meta name="theme-color" content="#070b1c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -41,7 +41,7 @@
 <main>
   <!-- Главная -->
   <section class="hero" id="home">
-    <div class="hero__bg" role="img" aria-label="Ночная городская улица с неоновыми вывесками и пальмами на фоне заката"></div>
+    <div class="hero__bg" role="img" aria-label="Зимняя ночная городская улица: снег, заснеженные пальмы и неоновые вывески"></div>
     <div class="hero__inner container">
       <p class="hero__tag"><span>GTA5RP · Семья · Открытый набор</span></p>
       <h1 class="hero__title">
@@ -49,6 +49,21 @@
         <span class="hero__title-accent">FAMQ</span>
       </h1>
       <p class="hero__lead">Свой район, свои правила и свои люди. Rayt FAMQ — семья для тех, кто ценит дисциплину, крепкое слово и игру в команде.</p>
+      <div class="ny-greet" id="ny-greet">
+        <div class="ny-greet__text">
+          <p class="ny-greet__title"><span class="ny-flake" aria-hidden="true">❄</span><span id="ny-title">С наступающим Новым годом!</span></p>
+          <p class="ny-greet__sub">Пусть новый год принесёт семье Rayt FAMQ удачу, крепкие кадры и только надёжных людей рядом.</p>
+        </div>
+        <div class="ny-countdown" role="timer" aria-label="До Нового года осталось">
+          <p class="ny-countdown__label" id="ny-countdown-label">До Нового года осталось</p>
+          <div class="ny-countdown__row">
+            <span class="ny-countdown__cell"><b data-ny="days">00</b><i>дн</i></span>
+            <span class="ny-countdown__cell"><b data-ny="hours">00</b><i>ч</i></span>
+            <span class="ny-countdown__cell"><b data-ny="minutes">00</b><i>мин</i></span>
+            <span class="ny-countdown__cell"><b data-ny="seconds">00</b><i>сек</i></span>
+          </div>
+        </div>
+      </div>
       <div class="hero__cta">
         <a class="btn btn--primary" href="#apply">Подать заявку</a>
         <a class="btn btn--outline" href="#roster">Состав семьи</a>
