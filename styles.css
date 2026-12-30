@@ -2062,7 +2062,15 @@ button { cursor: pointer; }
 .event-card__foot {
   margin-top: auto;
   padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
+
+.event-card__foot .event__admin-del { margin-left: auto; }
+.event__admin-del { border-color: rgba(255, 61, 110, 0.55); color: #ff8fa8; }
+.event__admin-del:hover { border-color: var(--pink); color: #ffb3c6; }
 
 .event__closed {
   font-size: 12.5px;
@@ -2346,11 +2354,15 @@ button { cursor: pointer; }
 
 /* ── Вкладка «Регистрация на ВС»: отдельный экран ─────── */
 
+/* На главной странице блока «Капты и сборы» нет — он открывается только вкладкой в шапке */
+.section#events { display: none; }
+
 .events-back-row { display: none; margin-bottom: 24px; }
 
 body.events-view main > *:not(#events) { display: none !important; }
 body.events-view .footer { display: none; }
 body.events-view #events {
+  display: block;
   min-height: calc(100vh - var(--header-h));
   padding-top: calc(var(--header-h) + 46px);
 }
