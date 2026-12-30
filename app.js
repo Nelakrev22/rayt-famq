@@ -312,6 +312,414 @@
 
   var form = $('#apply-form');
 
+  /* ── Аккаунт: регистрация, вход, личный кабинет ──────── */
+
+  var AUTH_KEY = 'rayt_famq_auth';
+  var auth = { token: '', user: null };
+  var applyView = 'auto';
+  var authModal = $('#auth-modal');
+
+  function readAuthToken() {
+    try {
+      var raw = window.localStorage.getItem(AUTH_KEY);
+      if (!raw) return '';
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed.token === 'string' ? parsed.token : '';
+    } catch (e) { return ''; }
+  }
+
+  function saveAuthToken(token) {
+    auth.token = token || '';
+    try {
+      if (auth.token) window.localStorage.setItem(AUTH_KEY, JSON.stringify({ token: auth.token }));
+      else window.localStorage.removeItem(AUTH_KEY);
+    } catch (e) { /* localStorage недоступен — сессия живёт до перезагрузки */ }
+  }
+
+  function authRequest(method, path, body) {
+    return apiRequest(method, path, body, auth.token);
+  }
+
+  function renderUserBox() {
+    var box = $('#user-box');
+    if (!box) return;
+    if (!REMOTE) { box.innerHTML = ''; return; }
+    if (auth.user) {
+      box.innerHTML = '<button class="user-chip" type="button" data-open-account title="Личный кабинет: ' + esc(auth.user.login) + '">' +
+        '<span class="user-chip__avatar" aria-hidden="true">' + esc(initials(auth.user.nick)) + '</span>' +
+        '<span class="user-chip__nick">' + esc(auth.user.nick) + '</span>' +
+      '</button>';
+    } else {
+      box.innerHTML = '<button class="btn btn--ghost" type="button" data-open-auth="login">Войти</button>';
+    }
+  }
+
+  function renderApplyState() {
+    var locked = $('#apply-locked');
+    var stateBox = $('#apply-state');
+    var success = $('#apply-success');
+    if (!form || !locked || !stateBox || !success) return;
+
+    if (applyView === 'success') {
+      form.hidden = true; locked.hidden = true; stateBox.hidden = true; success.hidden = false;
+      return;
+    }
+    success.hidden = true;
+
+    if (!REMOTE) {
+      locked.hidden = true; stateBox.hidden = true; form.hidden = false;
+      var localNick = $('#f-nick');
+      if (localNick) localNick.readOnly = false;
+      return;
+    }
+
+    if (!auth.user) {
+      locked.hidden = false; stateBox.hidden = true; form.hidden = true;
+      return;
+    }
+    locked.hidden = true;
+
+    if (auth.user.member) {
+      stateBox.hidden = false; form.hidden = true;
+      stateBox.innerHTML = '<div class="apply-state__icon" aria-hidden="true">★</div>' +
+        '<h3>Ты уже в составе семьи</h3>' +
+        '<p>Игровой ник <b>' + esc(auth.user.nick) + '</b> есть в составе Rayt FAMQ — заявка не нужна.</p>' +
+        '<p class="apply-state__hint">Роль и данные в составе меняет босс или заместитель.</p>';
+      return;
+    }
+
+    var app = auth.user.application;
+    if (app && app.status === 'pending') {
+      stateBox.hidden = false; form.hidden = true;
+      stateBox.innerHTML = '<div class="apply-state__icon" aria-hidden="true">⏳</div>' +
+        '<h3>Заявка на рассмотрении</h3>' +
+        '<p>Твоя заявка <b>' + esc(app.code) + '</b> (' + esc(auth.user.nick) + ') уже у босса и заместителя. Решение появится здесь, как только её рассмотрят.</p>' +
+        '<div class="apply-state__actions"><button class="btn btn--outline btn--sm" type="button" data-refresh-me>Обновить статус</button></div>';
+      return;
+    }
+
+    stateBox.hidden = true; form.hidden = false;
+    var nickInput = $('#f-nick');
+    if (nickInput) {
+      nickInput.value = auth.user.nick;
+      nickInput.readOnly = true;
+    }
+    var note = $('#apply-form-note');
+    if (note) {
+      if (app && app.status === 'rejected') {
+        note.textContent = 'Прошлая заявка ' + app.code + ' отклонена — можно подать новую.';
+        note.hidden = false;
+      } else {
+        note.textContent = '';
+        note.hidden = true;
+      }
+    }
+  }
+
+  function applyUser(user) {
+    auth.user = user || null;
+    renderUserBox();
+    renderApplyState();
+    renderAccount();
+  }
+
+  function renderAccount() {
+    var host = $('#auth-account');
+    if (!host || !auth.user) return;
+    var u = auth.user;
+    $('#acc-login').textContent = u.login;
+    $('#acc-nick').textContent = u.nick;
+
+    var appEl = $('#acc-app');
+    var app = u.application;
+    if (u.member) {
+      appEl.textContent = 'В составе семьи';
+    } else if (app) {
+      if (app.status === 'accepted') appEl.textContent = app.code + ' — принята' + (app.role ? ' (' + roleById(app.role).name + ')' : '');
+      else if (app.status === 'rejected') appEl.textContent = app.code + ' — отклонена';
+      else appEl.textContent = app.code + ' — на рассмотрении';
+    } else {
+      appEl.textContent = 'Заявки пока нет';
+    }
+
+    var disc = $('#acc-discord');
+    var d = u.discord || {};
+    if (!d.enabled) {
+      disc.innerHTML = '<p class="auth-account__hint">Синхронизация с Discord пока не настроена администратором.</p>';
+    } else if (d.linked) {
+      disc.innerHTML = '<p class="auth-account__ok">Discord привязан — ник на сервере будет как на сайте: <b>' + esc(u.nick) + '</b></p>';
+    } else if (d.linkUrl) {
+      disc.innerHTML = '<p class="auth-account__hint">Привяжи Discord — и ник на нашем сервере автоматически станет как на сайте.</p>' +
+        '<a class="btn btn--discord btn--sm" href="' + esc(API_BASE + d.linkUrl) + '" target="_blank" rel="noopener noreferrer">Привязать Discord</a>';
+    } else {
+      disc.innerHTML = '';
+    }
+  }
+
+  function clearAuthErrors(scope) {
+    $$('[data-auth-err]', scope).forEach(function (el) { el.textContent = ''; });
+    $$('[aria-invalid]', scope).forEach(function (el) { el.removeAttribute('aria-invalid'); });
+  }
+
+  function showAuthErrors(scope, errors) {
+    var first = null;
+    Object.keys(errors).forEach(function (key) {
+      if (!errors[key]) return;
+      var msg = $('[data-auth-err="' + key + '"]', scope);
+      if (msg) msg.textContent = errors[key];
+      var input = scope.elements ? scope.elements[key] : null;
+      if (input && input.setAttribute) input.setAttribute('aria-invalid', 'true');
+      if (!first) first = input;
+    });
+    if (first && first.focus) first.focus();
+  }
+
+  function setBtnBusy(btn, busy, label) {
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.textContent = label;
+  }
+
+  function showAuthView(view) {
+    if (!authModal) return;
+    var loginForm = $('#auth-login-form');
+    var regForm = $('#auth-register-form');
+    var account = $('#auth-account');
+    var tabs = $('#auth-tabs');
+    if (!loginForm || !regForm || !account || !tabs) return;
+
+    if (view === 'account' && auth.user) {
+      tabs.hidden = true;
+      loginForm.hidden = true; regForm.hidden = true; account.hidden = false;
+      renderAccount();
+      return;
+    }
+    tabs.hidden = false;
+    account.hidden = true;
+    var isReg = view === 'register';
+    loginForm.hidden = isReg;
+    regForm.hidden = !isReg;
+    $$('#auth-tabs [data-auth-tab]').forEach(function (b) {
+      b.setAttribute('aria-selected', (b.getAttribute('data-auth-tab') === (isReg ? 'register' : 'login')) ? 'true' : 'false');
+    });
+    var focusEl = isReg ? $('#auth-reg-login') : $('#auth-login-login');
+    if (focusEl) setTimeout(function () { focusEl.focus(); }, 30);
+  }
+
+  function openAuth(tab) {
+    if (!REMOTE) {
+      toast('Вход и регистрация работают на сайте с сервером');
+      return;
+    }
+    if (!authModal) return;
+    authModal.hidden = false;
+    document.body.classList.add('is-locked');
+    if (auth.user) {
+      showAuthView('account');
+      refreshMe(true);
+      return;
+    }
+    $('#auth-login-err').textContent = '';
+    $('#auth-reg-err').textContent = '';
+    showAuthView(tab === 'register' ? 'register' : 'login');
+  }
+
+  function closeAuth() {
+    if (!authModal) return;
+    authModal.hidden = true;
+    document.body.classList.remove('is-locked');
+  }
+
+  function afterAuth(res) {
+    saveAuthToken(res && res.token ? res.token : '');
+    applyView = 'auto';
+    applyUser(res && res.user ? res.user : null);
+  }
+
+  function logout() {
+    var token = auth.token;
+    if (token) {
+      apiRequest('POST', '/api/auth/logout', {}, token).then(function () {}, function () {});
+    }
+    saveAuthToken('');
+    applyView = 'auto';
+    applyUser(null);
+    closeAuth();
+    toast('Ты вышел из аккаунта');
+  }
+
+  function refreshMe(silent) {
+    if (!auth.token) return Promise.resolve();
+    return authRequest('GET', '/api/auth/me').then(function (res) {
+      applyUser(res.user || null);
+      if (!silent) toast('Данные обновлены');
+    }, function (err) {
+      if (err && err.status === 401) {
+        saveAuthToken('');
+        applyUser(null);
+      } else if (!silent) {
+        toast((err && err.message) || 'Не удалось обновить данные');
+      }
+    });
+  }
+
+  function handleDiscordReturn() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var res = params.get('discord');
+    if (!res) return;
+    if (res === 'ok') {
+      toast(params.get('synced') === '1' ? 'Discord привязан — ник на сервере обновлён' : 'Discord привязан к аккаунту');
+    } else {
+      var reasons = {
+        disabled: 'Синхронизация с Discord не настроена',
+        auth: 'Войди в аккаунт и попробуй привязать Discord ещё раз',
+        state: 'Ссылка устарела — попробуй привязать Discord ещё раз',
+        token: 'Discord не подтвердил вход — попробуй ещё раз',
+        user: 'Не удалось получить данные Discord',
+        network: 'Нет связи с Discord — попробуй позже',
+        account: 'Аккаунт не найден',
+        busy: 'Этот Discord уже привязан к другому аккаунту'
+      };
+      toast(reasons[params.get('reason')] || 'Не удалось привязать Discord');
+    }
+    try {
+      params.delete('discord'); params.delete('synced'); params.delete('reason');
+      var qs = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+    } catch (e) {}
+  }
+
+  function initAuth() {
+    if (!REMOTE) {
+      renderUserBox();
+      renderApplyState();
+      return;
+    }
+    handleDiscordReturn();
+    var saved = readAuthToken();
+    if (!saved) {
+      renderUserBox();
+      renderApplyState();
+      return;
+    }
+    auth.token = saved;
+    authRequest('GET', '/api/auth/me').then(function (res) {
+      applyUser(res.user || null);
+    }, function (err) {
+      if (err && err.status === 401) saveAuthToken('');
+      renderUserBox();
+      renderApplyState();
+    });
+  }
+
+  (function bindAuthUi() {
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-open-auth')) { e.preventDefault(); openAuth(t.getAttribute('data-open-auth') || 'login'); return; }
+      if (t.hasAttribute('data-open-account')) { e.preventDefault(); openAuth('account'); return; }
+      if (t.hasAttribute('data-logout')) { e.preventDefault(); logout(); return; }
+      if (t.hasAttribute('data-auth-tab')) {
+        e.preventDefault();
+        if (auth.user) { openAuth('account'); return; }
+        showAuthView(t.getAttribute('data-auth-tab'));
+        return;
+      }
+      if (t.hasAttribute('data-refresh-me')) { e.preventDefault(); refreshMe(false); return; }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && authModal && !authModal.hidden) closeAuth();
+    });
+
+    if (!authModal) return;
+
+    $$('[data-close-auth]', authModal).forEach(function (el) {
+      el.addEventListener('click', closeAuth);
+    });
+
+    var loginForm = $('#auth-login-form');
+    if (loginForm) {
+      loginForm.addEventListener('input', function (e) {
+        var name = e.target && e.target.name;
+        if (name) {
+          var msg = $('[data-auth-err="' + name + '"]', loginForm);
+          if (msg) msg.textContent = '';
+          if (e.target.removeAttribute) e.target.removeAttribute('aria-invalid');
+        }
+        $('#auth-login-err').textContent = '';
+      });
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearAuthErrors(loginForm);
+        $('#auth-login-err').textContent = '';
+        var login = String(loginForm.elements.login.value || '').trim();
+        var password = String(loginForm.elements.password.value || '');
+        var errors = {};
+        if (!login) errors.login = 'Введи логин';
+        if (!password) errors.password = 'Введи пароль';
+        if (Object.keys(errors).length) { showAuthErrors(loginForm, errors); return; }
+
+        var btn = loginForm.querySelector('button[type=submit]');
+        setBtnBusy(btn, true, 'Входим…');
+        apiRequest('POST', '/api/auth/login', { login: login, password: password }).then(function (res) {
+          setBtnBusy(btn, false, 'Войти');
+          loginForm.reset();
+          afterAuth(res);
+          closeAuth();
+          toast('С возвращением, ' + res.user.nick + '!');
+        }, function (err) {
+          setBtnBusy(btn, false, 'Войти');
+          if (err.data && err.data.fields) showAuthErrors(loginForm, err.data.fields);
+          $('#auth-login-err').textContent = err.status === 401 ? 'Неверный логин или пароль' : (err.message || 'Не удалось войти');
+        });
+      });
+    }
+
+    var regForm = $('#auth-register-form');
+    if (regForm) {
+      regForm.addEventListener('input', function (e) {
+        var name = e.target && e.target.name;
+        if (name) {
+          var msg = $('[data-auth-err="' + name + '"]', regForm);
+          if (msg) msg.textContent = '';
+          if (e.target.removeAttribute) e.target.removeAttribute('aria-invalid');
+        }
+        $('#auth-reg-err').textContent = '';
+      });
+      regForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearAuthErrors(regForm);
+        $('#auth-reg-err').textContent = '';
+        var login = String(regForm.elements.login.value || '').trim();
+        var nick = String(regForm.elements.nick.value || '').trim();
+        var password = String(regForm.elements.password.value || '');
+        var errors = {};
+        if (!/^[A-Za-z][A-Za-z0-9_.]{2,19}$/.test(login)) errors.login = 'Логин: 3–20 символов, латиница, цифры, «_» и «.», начинается с буквы';
+        if (!/^[A-Za-zА-Яа-яЁё0-9]{2,16}_[A-Za-zА-Яа-яЁё0-9]{2,16}$/.test(nick)) errors.nick = 'Ник в формате Имя_Фамилия, например Tommy_Rayt';
+        if (password.length < 6 || password.length > 64) errors.password = 'Пароль от 6 до 64 символов';
+        if (Object.keys(errors).length) { showAuthErrors(regForm, errors); return; }
+
+        var btn = regForm.querySelector('button[type=submit]');
+        setBtnBusy(btn, true, 'Создаём аккаунт…');
+        apiRequest('POST', '/api/auth/register', { login: login, nick: nick, password: password }).then(function (res) {
+          setBtnBusy(btn, false, 'Зарегистрироваться');
+          regForm.reset();
+          afterAuth(res);
+          closeAuth();
+          toast('Аккаунт создан! Теперь можно подать заявку.');
+          var applySection = $('#apply');
+          if (applySection && applySection.scrollIntoView) applySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, function (err) {
+          setBtnBusy(btn, false, 'Зарегистрироваться');
+          if (err.data && err.data.fields) { showAuthErrors(regForm, err.data.fields); return; }
+          $('#auth-reg-err').textContent = err.message || 'Не удалось зарегистрироваться';
+        });
+      });
+    }
+  })();
+
   function validateApplication(data) {
     var errors = {};
     var nick = String(data.nick || '').trim();
@@ -347,10 +755,15 @@
     }
   }
 
-  function onApplicationCreated(code) {
+  function onApplicationCreated(code, user) {
     form.reset();
     $('#about-count').textContent = '0';
-    form.hidden = true;
+    applyView = 'success';
+    if (REMOTE && user) auth.user = user;
+    renderUserBox();
+    renderApplyState();
+    var newBtn = $('#btn-new-apply');
+    if (newBtn) newBtn.hidden = REMOTE;
     $('#success-code').textContent = code;
     var success = $('#apply-success');
     success.hidden = false;
@@ -409,7 +822,7 @@
       e.preventDefault();
       var fd = new FormData(form);
       var data = {
-        nick: fd.get('nick'),
+        nick: REMOTE && auth.user ? auth.user.nick : fd.get('nick'),
         statik: fd.get('statik'),
         age: fd.get('age'),
         hours: fd.get('hours'),
@@ -424,11 +837,15 @@
       if (Object.keys(errors).length) return;
 
       if (REMOTE) {
+        if (!auth.user) {
+          toast('Войди в аккаунт или зарегистрируйся, чтобы подать заявку');
+          openAuth('login');
+          return;
+        }
         var submitBtn = form.querySelector('button[type=submit]');
         if (submitBtn && submitBtn.disabled) return;
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Отправляем…'; }
-        apiRequest('POST', '/api/applications', {
-          nick: String(data.nick).trim(),
+        authRequest('POST', '/api/applications', {
           statik: String(data.statik).trim(),
           age: String(data.age).trim(),
           hours: String(data.hours).trim(),
@@ -438,12 +855,25 @@
           about: String(data.about).trim()
         }).then(function (res) {
           if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Отправить заявку'; }
-          onApplicationCreated(res.code);
+          onApplicationCreated(res.code, res.user);
           refreshPublic();
         }, function (err) {
           if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Отправить заявку'; }
+          if (err.status === 401) {
+            toast('Войди в аккаунт или зарегистрируйся, чтобы подать заявку');
+            openAuth('login');
+            return;
+          }
           if (err.status === 400 && err.data && err.data.fields) { showErrors(err.data.fields); return; }
-          if (err.status === 409) { showErrors({ nick: err.message }); return; }
+          if (err.status === 409) {
+            if (err.data && (err.data.code === 'in_members' || err.data.code === 'pending_exists')) {
+              refreshMe(true);
+              toast(err.message);
+              return;
+            }
+            showErrors({ nick: err.message });
+            return;
+          }
           toast(err.message || 'Не удалось отправить заявку');
         });
         return;
@@ -453,10 +883,12 @@
     });
 
     $('#btn-new-apply').addEventListener('click', function () {
-      $('#apply-success').hidden = true;
-      form.hidden = false;
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      form.elements.nick.focus({ preventScroll: true });
+      applyView = 'auto';
+      renderApplyState();
+      var formEl = $('#apply-form');
+      if (!formEl) return;
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (formEl.elements.nick && !formEl.elements.nick.readOnly) formEl.elements.nick.focus({ preventScroll: true });
     });
 
     $('#btn-goto-status').addEventListener('click', function () {
@@ -1205,6 +1637,7 @@
   });
 
   renderTicker();
+  initAuth();
   if (REMOTE) refreshPublic();
   else renderAll();
 })();
