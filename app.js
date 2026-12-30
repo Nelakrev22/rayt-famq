@@ -306,6 +306,7 @@
     renderRoles();
     renderRoster();
     if (typeof renderAdmin === 'function') renderAdmin();
+    if (typeof updateAdminMenuAccess === 'function') updateAdminMenuAccess();
   }
 
   /* ── Форма заявки ────────────────────────────────────── */
@@ -474,6 +475,24 @@
     renderApplyState();
     renderAccount();
     updateDiscordLinks();
+    if (typeof updateAdminMenuAccess === 'function') updateAdminMenuAccess();
+  }
+
+  // Админ-меню видят только аккаунты, чей игровой ник стоит в составе с ролью «Босс» или «Заместитель».
+  function canOpenAdminMenu() {
+    if (!REMOTE) return true;
+    if (!auth.user) return false;
+    var nick = String(auth.user.nick || '').toLowerCase();
+    if (!nick) return false;
+    return state.members.some(function (m) {
+      return String(m.nick || '').toLowerCase() === nick && (m.role === 'boss' || m.role === 'deputy');
+    });
+  }
+
+  function updateAdminMenuAccess() {
+    var allowed = canOpenAdminMenu();
+    $$('[data-open-admin]').forEach(function (el) { el.hidden = !allowed; });
+    if (!allowed && adminModal && !adminModal.hidden) closeAdmin();
   }
 
   function renderAccount() {
@@ -571,6 +590,7 @@
     if (!authModal) return;
     authModal.hidden = false;
     document.body.classList.add('is-locked');
+    updateAdminMenuAccess();
     if (auth.user) {
       showAuthView('account');
       refreshMe(true);
@@ -1141,6 +1161,10 @@
   }
 
   function openAdmin() {
+    if (REMOTE && !canOpenAdminMenu()) {
+      toast('Админ-меню доступно только боссу и заместителю');
+      return;
+    }
     adminModal.hidden = false;
     document.body.classList.add('is-locked');
     if (adminAuthed) {
@@ -1607,7 +1631,7 @@
         .then(function () {
           adminPass = value;
           input.value = '';
-          toast('Пароль панели изменён');
+          toast('Пароль админ-меню изменён');
         })
         .catch(handleAdminError);
       return;
@@ -1616,7 +1640,7 @@
     state.password = value;
     saveLocal();
     input.value = '';
-    toast('Пароль панели изменён');
+    toast('Пароль админ-меню изменён');
   });
 
   $('#btn-export').addEventListener('click', function () {
