@@ -22,6 +22,7 @@
   Ник в анкете берётся из аккаунта (поле только для чтения), поля анкеты — как раньше (статик, возраст, онлайн, опыт, связь, о себе).
   Один аккаунт может держать одну заявку на рассмотрении; после отказа можно подать новую.
 - **Личный кабинет** — клик по нику в шапке: логин, ник, статус заявки, привязка Discord, выход.
+  Рядом с игровым ником кнопка **«Изменить»** — ник меняется на сайте (в аккаунте, анкетах и составе семьи) и сразу выставляется на сервере Discord, если он привязан.
 - Вход в панель: кнопка «Панель» в шапке → пароль администратора. Он задан секретом `ADMIN_PASSWORD` в Cloudflare;
   сам пароль в файлах проекта не записан — при утере сбросьте ключ `adminHash` в KV (см. ниже) и задайте новый секрет.
 - Вкладка «Анкеты» — принять заявку (с выбором роли Босс / Заместитель / Main / Academy) или отклонить.
@@ -68,7 +69,9 @@
   (привязка `RAYT_KV` к namespace `47122e8ccb014ef1bd2899c8150c2af6` и cron `*/5 * * * *`).
 - Публичные методы: `GET /api/roster`, `POST /api/status`.
 - Аккаунты (`Authorization: Bearer <токен сессии s_…>`): `POST /api/auth/register` (login, nick, password),
-  `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/applications` (только с токеном; ник берётся из аккаунта).
+  `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/nick` (смена игрового ника + синхронизация с Discord),
+  `POST /api/applications` (только с токеном; ник берётся из аккаунта).
+- Админ-сервис: `POST /api/admin/discord/setup` — проверяет бота и создаёт команду `/sync` на сервере.
 - Discord: `GET /api/discord/authorize?token=<сессия>`, `GET /api/discord/callback`, `POST /api/discord/interactions` (Ed25519-подпись), cron-синхронизация.
 - Админка (заголовок `Authorization: Bearer <пароль>`): `/api/admin/login`, `/api/admin/data`, `/api/admin/applications/accept|reject`,
   `/api/admin/members` (POST/PUT/DELETE), `/api/admin/password`, `/api/admin/demo`, `/api/admin/reset`, `/api/admin/import`.
