@@ -291,9 +291,9 @@
     </header>
 
     <div class="admin__login" id="admin-login">
-      <p>Введите пароль, чтобы рассматривать заявки и управлять составом семьи.</p>
+      <p id="admin-login-note">Подтверди пароль от своего аккаунта на сайте, чтобы управлять заявками и составом семьи.</p>
       <form id="login-form" novalidate>
-        <label for="admin-pass">Пароль</label>
+        <label for="admin-pass">Пароль аккаунта</label>
         <input id="admin-pass" type="password" autocomplete="current-password" required>
         <p class="field__err" id="login-err" role="alert"></p>
         <button class="btn btn--primary" type="submit">Войти</button>
@@ -329,7 +329,7 @@
         <div class="mode-note" id="mode-info"></div>
         <div class="data-warning" id="storage-warning" hidden>Хранилище браузера недоступно: изменения не сохранятся после перезагрузки страницы. Открой сайт в обычном браузере, чтобы данные сохранялись.</div>
 
-        <div class="data-block">
+        <div class="data-block" id="password-block">
           <h3>Пароль админ-меню</h3>
           <p>Новый пароль от 4 символов. Он хранится только в этом браузере.</p>
           <form class="row" id="password-form" novalidate>
