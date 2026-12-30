@@ -31,6 +31,10 @@
       .replace(/'/g, '&#39;');
   }
 
+  function nl2br(value) {
+    return esc(value).replace(/\r?\n/g, '<br>');
+  }
+
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -266,14 +270,21 @@
     }).join('');
   }
 
+  var rosterFilter = 'all';
+  var rosterQuery = '';
+
   function memberCard(member) {
     var role = roleById(member.role);
     var meta = [];
     if (member.statik) meta.push('<span>статик <b>' + esc(member.statik) + '</b></span>');
     if (member.since) meta.push('<span>в семье с ' + esc(formatDate(member.since)) + '</span>');
+    var avatar = String(member.avatar || '');
+    var avatarHtml = avatar
+      ? '<img class="member__avatar-img" src="' + esc(avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
+      : '';
     return '' +
-      '<article class="member" style="--accent:' + role.accent + '">' +
-        '<div class="member__avatar" aria-hidden="true">' + esc(initials(member.nick)) + '</div>' +
+      '<article class="member' + (avatar ? ' member--photo' : '') + '" style="--accent:' + role.accent + '">' +
+        '<div class="member__avatar" aria-hidden="true"><span>' + esc(initials(member.nick)) + '</span>' + avatarHtml + '</div>' +
         '<div class="member__info">' +
           '<h4 class="member__nick">' + esc(member.nick) + '</h4>' +
           '<p class="member__meta"><b>' + esc(role.name) + '</b>' + meta.join('') + '</p>' +
@@ -284,8 +295,16 @@
   function renderRoster() {
     var host = $('#roster-groups');
     if (!host) return;
-    host.innerHTML = ROLES.map(function (role) {
-      var list = state.members.filter(function (m) { return m.role === role.id; });
+    var q = String(rosterQuery || '').trim().toLowerCase();
+    var filtering = rosterFilter !== 'all' || q.length > 0;
+    var html = ROLES.map(function (role) {
+      if (rosterFilter !== 'all' && rosterFilter !== role.id) return '';
+      var list = state.members.filter(function (m) {
+        if (m.role !== role.id) return false;
+        if (!q) return true;
+        return String(m.nick || '').toLowerCase().indexOf(q) >= 0 || String(m.statik || '').toLowerCase().indexOf(q) >= 0;
+      });
+      if (filtering && !list.length) return '';
       var body = list.length
         ? '<div class="roster-grid">' + list.map(memberCard).join('') + '</div>'
         : '<p class="roster-empty">Пока никого. <a href="#apply">Подай заявку</a> — и это место может занять твой ник.</p>';
@@ -299,7 +318,153 @@
           body +
         '</section>';
     }).join('');
+    if (!html && filtering) html = '<p class="roster-empty">Никого не нашли — попробуй другой запрос или сбрось фильтр.</p>';
+    host.innerHTML = html;
   }
+
+  (function bindRosterTools() {
+    var filterHost = $('#roster-filter');
+    if (filterHost) {
+      filterHost.addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-roster-filter]');
+        if (!chip) return;
+        rosterFilter = chip.getAttribute('data-roster-filter') || 'all';
+        $$('[data-roster-filter]', filterHost).forEach(function (c) {
+          var active = c === chip;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        renderRoster();
+      });
+    }
+    var search = $('#roster-search');
+    if (search) {
+      search.addEventListener('input', function () {
+        rosterQuery = search.value || '';
+        renderRoster();
+      });
+    }
+  })();
+
+  /* ── Новости и события (публичные блоки) ─────────────── */
+
+  var newsList = [];
+  var eventsList = [];
+  var eventsBusy = {};
+  var discordChannels = [];
+
+  function renderNews() {
+    var host = $('#news-list');
+    if (!host) return;
+    if (!newsList.length) {
+      host.innerHTML = '<p class="news-empty">Новостей пока нет. Как только босс или заместитель опубликует объявление — оно появится здесь.</p>';
+      return;
+    }
+    host.innerHTML = newsList.slice(0, 8).map(function (n) {
+      return '<article class="news-card">' +
+        '<div class="news-card__head"><h3>' + esc(n.title) + '</h3><time>' + esc(formatDateTime(n.createdAt)) + '</time></div>' +
+        '<p>' + nl2br(n.text) + '</p>' +
+        (n.author ? '<p class="news-card__author">— ' + esc(n.author) + '</p>' : '') +
+      '</article>';
+    }).join('');
+  }
+
+  function refreshNews() {
+    if (!REMOTE) { renderNews(); return; }
+    apiRequest('GET', '/api/news').then(function (data) {
+      newsList = Array.isArray(data.news) ? data.news : [];
+      renderNews();
+    }, function () {
+      renderNews();
+    });
+  }
+
+  function renderEvents() {
+    var host = $('#events-list');
+    if (!host) return;
+    if (!eventsList.length) {
+      host.innerHTML = '<p class="events-empty">Ближайших событий пока нет. Как только появится запись — она сразу появится здесь.</p>';
+      return;
+    }
+    host.innerHTML = eventsList.map(function (ev) {
+      var cap = Number(ev.capacity) || 0;
+      var count = Number(ev.count) || 0;
+      var pct = cap ? Math.min(100, Math.round(count / cap * 100)) : 0;
+      var names = (ev.participants || []).map(function (p) {
+        return '<span class="event__tag">' + esc(p.name) + '</span>';
+      }).join('');
+      var canJoin = !ev.closed && (!cap || count < cap);
+      var foot = '';
+      if (REMOTE) {
+        if (ev.joined) {
+          foot = '<button class="btn btn--danger btn--sm" type="button" data-event-leave="' + esc(ev.id) + '"' + (eventsBusy[ev.id] ? ' disabled' : '') + '>Покинуть</button>';
+        } else if (ev.closed) {
+          foot = '<span class="event__closed">Запись закрыта</span>';
+        } else {
+          foot = '<button class="btn btn--primary btn--sm" type="button" data-event-join="' + esc(ev.id) + '"' + (canJoin && !eventsBusy[ev.id] ? '' : ' disabled') + '>' + (cap && count >= cap ? 'Мест нет' : 'Присоединиться') + '</button>';
+        }
+      }
+      return '<article class="event-card' + (ev.closed ? ' event-card--closed' : '') + '">' +
+        '<div class="event-card__head"><h3>' + (ev.closed ? '🔒 ' : '📋 ') + esc(ev.title) + '</h3><time>' + esc(formatDateTime(ev.createdAt)) + '</time></div>' +
+        (ev.description ? '<p class="event-card__desc">' + nl2br(ev.description) + '</p>' : '') +
+        '<p class="event-card__count">Участники: <b>' + count + (cap ? ' / ' + cap : '') + '</b>' + (ev.closed ? ' · запись закрыта' : '') + '</p>' +
+        (cap ? '<div class="event-card__bar"><span style="width:' + pct + '%"></span></div>' : '') +
+        (names ? '<div class="event__tags">' + names + '</div>' : '<p class="event-card__none">Пока никто не записался — будь первым.</p>') +
+        (foot ? '<div class="event-card__foot">' + foot + '</div>' : '') +
+      '</article>';
+    }).join('');
+  }
+
+  function refreshEvents() {
+    if (!REMOTE) { renderEvents(); return; }
+    var headers = { 'Accept': 'application/json' };
+    if (auth.token) headers['Authorization'] = 'Bearer ' + auth.token;
+    fetch(API_BASE + '/api/events', { headers: headers }).then(function (res) {
+      return res.json().catch(function () { return {}; });
+    }).then(function (data) {
+      eventsList = Array.isArray(data.events) ? data.events : [];
+      renderEvents();
+    }, function () {
+      renderEvents();
+    });
+  }
+
+  (function bindEventsUi() {
+    var host = $('#events-list');
+    if (!host) return;
+    host.addEventListener('click', function (e) {
+      var joinBtn = e.target.closest('[data-event-join]');
+      var leaveBtn = e.target.closest('[data-event-leave]');
+      var btn = joinBtn || leaveBtn;
+      if (!btn) return;
+      var action = joinBtn ? 'join' : 'leave';
+      var id = btn.getAttribute(joinBtn ? 'data-event-join' : 'data-event-leave');
+      if (!REMOTE) { toast('Запись на события работает на сайте с сервером'); return; }
+      if (!auth.user) { openAuth('login'); toast('Войди в аккаунт, чтобы записаться на событие'); return; }
+      if (!discordLinked(auth.user)) {
+        openAuth('account');
+        toast('Чтобы записаться на событие, привяжи Discord в личном кабинете');
+        return;
+      }
+      if (eventsBusy[id]) return;
+      eventsBusy[id] = true;
+      renderEvents();
+      apiRequest('POST', '/api/events/' + action, { id: id }, auth.token).then(function (res) {
+        eventsBusy[id] = false;
+        if (res && res.event) {
+          eventsList = eventsList.map(function (ev) { return ev.id === res.event.id ? res.event : ev; });
+        }
+        renderEvents();
+        if (action === 'join') toast('Ты записан(а) на событие' + (res && res.event ? ' «' + res.event.title + '»' : ''));
+        else toast('Ты покинул(а) запись');
+      }, function (err) {
+        eventsBusy[id] = false;
+        if (err && err.status === 401) { saveAuthToken(''); applyUser(null); openAuth('login'); }
+        toast((err && err.message) || 'Не удалось обновить запись');
+        refreshEvents();
+      });
+    });
+  })();
 
   function renderAll() {
     renderStats();
@@ -476,6 +641,7 @@
     renderAccount();
     updateDiscordLinks();
     if (typeof updateAdminMenuAccess === 'function') updateAdminMenuAccess();
+    if (typeof refreshEvents === 'function') refreshEvents();
   }
 
   // Админ-меню видят только аккаунты, чей игровой ник стоит в составе с ролью «Босс» или «Заместитель».
@@ -505,6 +671,10 @@
     if (nickFormEl) nickFormEl.hidden = true;
     var nickErrEl = $('#acc-nick-err');
     if (nickErrEl) nickErrEl.textContent = '';
+    var passFormEl = $('#acc-password-form');
+    if (passFormEl) { passFormEl.hidden = true; passFormEl.reset(); }
+    var passErrEl = $('#acc-pass-err');
+    if (passErrEl) passErrEl.textContent = '';
 
     var appEl = $('#acc-app');
     var app = u.application;
@@ -719,8 +889,31 @@
 
   (function bindAuthUi() {
     document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick], [data-discord-link], [data-unlink-discord]') : null;
+      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick], [data-discord-link], [data-unlink-discord], [data-toggle-password-form], [data-cancel-password-form]') : null;
       if (!t) return;
+      if (t.hasAttribute('data-toggle-password-form')) {
+        e.preventDefault();
+        var pf = $('#acc-password-form');
+        if (!pf) return;
+        pf.hidden = !pf.hidden;
+        if (!pf.hidden) {
+          var nf = $('#acc-nick-form');
+          if (nf) nf.hidden = true;
+          var perr = $('#acc-pass-err');
+          if (perr) perr.textContent = '';
+          var first = $('#acc-pass-current');
+          if (first) setTimeout(function () { first.focus(); }, 30);
+        }
+        return;
+      }
+      if (t.hasAttribute('data-cancel-password-form')) {
+        e.preventDefault();
+        var pf2 = $('#acc-password-form');
+        if (pf2) { pf2.hidden = true; pf2.reset(); }
+        var perr2 = $('#acc-pass-err');
+        if (perr2) perr2.textContent = '';
+        return;
+      }
       if (t.hasAttribute('data-unlink-discord')) { e.preventDefault(); unlinkDiscord(t); return; }
       if (t.hasAttribute('data-discord-link')) {
         if (!REMOTE) return;
@@ -890,6 +1083,42 @@
           if (err2 && err2.data && err2.data.fields && err2.data.fields.nick) msg = err2.data.fields.nick;
           err.textContent = msg;
           input.focus();
+        });
+      });
+    }
+
+    var passForm = $('#acc-password-form');
+    if (passForm) {
+      passForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!auth.user) { openAuth('login'); return; }
+        var errEl = $('#acc-pass-err');
+        errEl.textContent = '';
+        var curInput = passForm.elements.currentPassword;
+        var newInput = passForm.elements.newPassword;
+        var repInput = passForm.elements.repeatPassword;
+        var cur = String(curInput.value || '');
+        var np = String(newInput.value || '');
+        var rp = String(repInput.value || '');
+        if (!cur) { errEl.textContent = 'Введи текущий пароль'; curInput.focus(); return; }
+        if (np.length < 6 || np.length > 64) { errEl.textContent = 'Новый пароль — от 6 до 64 символов'; newInput.focus(); return; }
+        if (np !== rp) { errEl.textContent = 'Новые пароли не совпадают'; repInput.focus(); return; }
+        if (np === cur) { errEl.textContent = 'Новый пароль совпадает с текущим'; newInput.focus(); return; }
+        var btn = passForm.querySelector('button[type=submit]');
+        setBtnBusy(btn, true, 'Сохраняем…');
+        authRequest('POST', '/api/auth/password', { currentPassword: cur, newPassword: np }).then(function () {
+          setBtnBusy(btn, false, 'Сохранить пароль');
+          passForm.hidden = true;
+          passForm.reset();
+          toast('Пароль изменён — используй новый пароль для входа');
+        }, function (err2) {
+          setBtnBusy(btn, false, 'Сохранить пароль');
+          var msg = (err2 && err2.message) || 'Не удалось сменить пароль';
+          if (err2 && err2.data && err2.data.fields) {
+            if (err2.data.fields.currentPassword) { msg = err2.data.fields.currentPassword; curInput.focus(); }
+            else if (err2.data.fields.newPassword) { msg = err2.data.fields.newPassword; newInput.focus(); }
+          }
+          errEl.textContent = msg;
         });
       });
     }
@@ -1227,6 +1456,8 @@
       panel.hidden = panel.getAttribute('data-panel') !== tab;
     });
     renderAdmin();
+    if (REMOTE && tab === 'news') { loadAdminNews(); loadDiscordChannels(); }
+    if (REMOTE && tab === 'audit') { loadAdminAudit(); }
   }
 
   function loadAdminData() {
@@ -1492,6 +1723,7 @@
           '<span class="member-row__meta">' + meta.join(' · ') + '</span>' +
           '<span class="member-row__btns">' +
             '<button class="btn btn--outline btn--sm" type="button" data-edit-member="' + esc(m.id) + '">Изменить</button>' +
+            (REMOTE ? '<button class="btn btn--outline btn--sm" type="button" data-reset-password="' + esc(m.nick) + '" title="Сбросить пароль аккаунта с этим ником">Сбросить пароль</button>' : '') +
             '<button class="btn btn--danger" type="button" data-delete-member="' + esc(m.id) + '">Удалить</button>' +
           '</span>' +
         '</div>';
@@ -1533,6 +1765,25 @@
     var editBtn = e.target.closest('[data-edit-member]');
     var delBtn = e.target.closest('[data-delete-member]');
     var cancelBtn = e.target.closest('[data-cancel-member-form]');
+    var resetBtn = e.target.closest('[data-reset-password]');
+
+    if (resetBtn) {
+      var rnick = resetBtn.getAttribute('data-reset-password');
+      if (!REMOTE) { toast('Сброс пароля работает на сайте с сервером'); return; }
+      if (!window.confirm('Сбросить пароль аккаунта с ником «' + rnick + '»?\nБудет создан временный пароль — старый перестанет работать.')) return;
+      resetBtn.disabled = true;
+      apiRequest('POST', '/api/admin/reset-password', { nick: rnick }, auth.token)
+        .then(function (res) {
+          resetBtn.disabled = false;
+          window.alert('Пароль сброшен.\n\nЛогин: ' + res.login + '\nВременный пароль: ' + res.tempPassword + '\n\nПередай его владельцу. В личном кабинете он сможет сменить пароль на свой.');
+          toast('Пароль аккаунта ' + res.login + ' сброшен');
+        })
+        .catch(function (err) {
+          resetBtn.disabled = false;
+          handleAdminError(err);
+        });
+      return;
+    }
 
     if (editBtn) {
       editingMemberId = editBtn.getAttribute('data-edit-member');
@@ -1635,6 +1886,137 @@
       toast('Участник «' + nick + '» добавлен в состав');
     }
   });
+
+  /* Новости (админ) */
+
+  var adminNews = [];
+  var adminAudit = [];
+
+  function renderAdminNews() {
+    var host = $('#admin-news');
+    if (!host) return;
+    if (!adminNews.length) {
+      host.innerHTML = '<p class="admin-empty">Новостей пока нет. Напиши первую новость и нажми «Опубликовать».</p>';
+      return;
+    }
+    host.innerHTML = adminNews.map(function (n) {
+      return '<div class="member-row member-row--news">' +
+        '<span class="member-row__nick">' + esc(n.title) + '</span>' +
+        '<span class="member-row__meta">' + esc(formatDateTime(n.createdAt)) + (n.author ? ' · ' + esc(n.author) : '') + (n.discordMessageId ? ' · есть в Discord' : '') + '</span>' +
+        '<span class="member-row__btns"><button class="btn btn--danger btn--sm" type="button" data-delete-news="' + esc(n.id) + '">Удалить</button></span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function loadAdminNews() {
+    if (!REMOTE) { adminNews = []; renderAdminNews(); return; }
+    apiRequest('GET', '/api/news').then(function (data) {
+      adminNews = Array.isArray(data.news) ? data.news : [];
+      renderAdminNews();
+    }, function () {
+      renderAdminNews();
+    });
+  }
+
+  function loadDiscordChannels() {
+    var sel = $('#news-channel');
+    if (!sel || !REMOTE) return;
+    apiRequest('GET', '/api/admin/discord/channels', undefined, auth.token).then(function (data) {
+      discordChannels = Array.isArray(data.channels) ? data.channels : [];
+      var current = sel.value;
+      sel.innerHTML = '<option value="">Не публиковать в Discord</option>' + discordChannels.map(function (c) {
+        var label = (c.category ? c.category + ' / ' : '') + '#' + c.name;
+        return '<option value="' + esc(c.id) + '">' + esc(label) + '</option>';
+      }).join('');
+      if (current) sel.value = current;
+      if (!discordChannels.length) {
+        sel.innerHTML = '<option value="">В Discord: бот не настроен или каналы не найдены</option>';
+      }
+    }, function () { /* тихо: бот может быть не настроен */ });
+  }
+
+  function renderAdminAudit() {
+    var host = $('#admin-audit');
+    if (!host) return;
+    if (!REMOTE) {
+      host.innerHTML = '<p class="admin-empty">Журнал действий ведётся на сайте с сервером.</p>';
+      return;
+    }
+    if (!adminAudit.length) {
+      host.innerHTML = '<p class="admin-empty">Журнал пока пуст — здесь появятся действия босса и заместителя: приём заявок, изменение состава, новости и сброс паролей.</p>';
+      return;
+    }
+    host.innerHTML = adminAudit.map(function (a) {
+      return '<div class="audit-row">' +
+        '<span class="audit-row__time">' + esc(formatDateTime(a.at)) + '</span>' +
+        '<span class="audit-row__by">' + esc(a.by || '—') + '</span>' +
+        '<span class="audit-row__text">' + esc(a.text || '') + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function loadAdminAudit() {
+    if (!REMOTE) { renderAdminAudit(); return; }
+    apiRequest('GET', '/api/admin/audit', undefined, auth.token).then(function (data) {
+      adminAudit = Array.isArray(data.audit) ? data.audit : [];
+      renderAdminAudit();
+    }, function (err) {
+      renderAdminAudit();
+      if (err && (err.status === 401 || err.status === 403)) handleAdminError(err);
+    });
+  }
+
+  var newsForm = $('#news-form');
+  if (newsForm) {
+    newsForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var title = String(newsForm.elements.title.value || '').trim();
+      var text = String(newsForm.elements.text.value || '').trim();
+      var channelId = newsForm.elements.channelId.value || '';
+      if (title.length < 2) { toast('Укажи заголовок новости (от 2 символов)'); newsForm.elements.title.focus(); return; }
+      if (text.length < 2) { toast('Напиши текст новости'); newsForm.elements.text.focus(); return; }
+      if (!REMOTE) { toast('Публикация новостей работает на сайте с сервером'); return; }
+      var btn = newsForm.querySelector('button[type=submit]');
+      setBtnBusy(btn, true, 'Публикуем…');
+      apiRequest('POST', '/api/admin/news', { title: title, text: text, channelId: channelId }, auth.token).then(function (res) {
+        setBtnBusy(btn, false, 'Опубликовать');
+        adminNews = Array.isArray(res.news) ? res.news : adminNews;
+        newsList = adminNews.slice();
+        renderAdminNews();
+        renderNews();
+        newsForm.reset();
+        var msg = 'Новость опубликована на сайте';
+        if (res.discordPosted) msg = 'Новость опубликована на сайте и в Discord';
+        else if (res.discordError) msg = 'Новость на сайте, но Discord: ' + res.discordError;
+        toast(msg);
+      }).catch(function (err) {
+        setBtnBusy(btn, false, 'Опубликовать');
+        handleAdminError(err);
+      });
+    });
+  }
+
+  var adminNewsHost = $('#admin-news');
+  if (adminNewsHost) {
+    adminNewsHost.addEventListener('click', function (e) {
+      var delBtn = e.target.closest('[data-delete-news]');
+      if (!delBtn) return;
+      var id = delBtn.getAttribute('data-delete-news');
+      if (!REMOTE) { toast('Удаление новостей работает на сайте с сервером'); return; }
+      if (!window.confirm('Удалить новость? Она исчезнет с сайта и из Discord (если была опубликована там).')) return;
+      delBtn.disabled = true;
+      apiRequest('DELETE', '/api/admin/news', { id: id }, auth.token).then(function (res) {
+        adminNews = Array.isArray(res.news) ? res.news : adminNews.filter(function (n) { return n.id !== id; });
+        newsList = adminNews.slice();
+        renderAdminNews();
+        renderNews();
+        toast('Новость удалена');
+      }).catch(function (err) {
+        delBtn.disabled = false;
+        handleAdminError(err);
+      });
+    });
+  }
 
   /* Данные */
 
@@ -1804,6 +2186,8 @@
     if (!adminBody || adminBody.hidden) return;
     renderApps();
     renderMembers();
+    renderAdminNews();
+    renderAdminAudit();
     renderModeNote();
   }
 
@@ -1816,9 +2200,53 @@
     } catch (err) { /* игнорируем некорректные данные */ }
   });
 
+  /* Галерея: просмотр фото */
+
+  (function bindGallery() {
+    var grid = $('#gallery-grid');
+    var box = $('#lightbox');
+    var img = $('#lightbox-img');
+    if (!grid || !box || !img) return;
+    function closeLightbox() {
+      box.hidden = true;
+      img.src = '';
+      document.body.classList.remove('is-locked');
+    }
+    grid.addEventListener('click', function (e) {
+      var item = e.target.closest('.gallery__item[data-full]');
+      if (!item) return;
+      var src = item.getAttribute('data-full');
+      if (!src) return;
+      var thumb = item.querySelector('img');
+      img.src = src;
+      img.alt = thumb ? thumb.getAttribute('alt') || '' : 'Фото из жизни семьи Rayt FAMQ';
+      box.hidden = false;
+      document.body.classList.add('is-locked');
+    });
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close-lightbox]')) closeLightbox();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !box.hidden) closeLightbox();
+    });
+  })();
+
+  if ('serviceWorker' in navigator && REMOTE) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
   renderModeNote();
   renderTicker();
   initAuth();
-  if (REMOTE) refreshPublic();
-  else renderAll();
+  if (REMOTE) {
+    refreshPublic();
+    refreshNews();
+    refreshEvents();
+  } else {
+    renderNews();
+    renderEvents();
+    renderAll();
+  }
 })();
