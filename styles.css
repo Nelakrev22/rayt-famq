@@ -2261,10 +2261,107 @@ button { cursor: pointer; }
   .audit-row__time { flex-basis: 100%; }
 }
 
+/* ── Вкладка «Регистрация на ВС» в шапке ─────────────── */
+
+.topbar__tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.topbar-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, #ff2e88 0%, #ff6a4d 48%, #ffc93c 100%);
+  color: #1a0410;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22) inset, 0 10px 28px -10px rgba(255, 46, 136, 0.95), 0 0 36px -8px rgba(255, 201, 60, 0.8);
+  animation: raytTabGlow 1.6s ease-in-out infinite;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.topbar-tab:hover { transform: translateY(-2px) scale(1.035); filter: brightness(1.08) saturate(1.1); }
+.topbar-tab:active { transform: translateY(0) scale(0.99); }
+.topbar-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+.topbar-tab__pulse {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b6ff3b;
+  box-shadow: 0 0 0 2px rgba(11, 5, 18, 0.55);
+  animation: raytTabPulse 1.3s ease-in-out infinite;
+}
+
+.topbar-tab__label { position: relative; top: 1px; }
+
+.topbar-tab.is-active,
+.topbar-tab[aria-selected="true"] {
+  animation: none;
+  box-shadow: 0 0 0 2px #0b0512, 0 0 0 4px var(--cyan), 0 0 44px -6px rgba(50, 227, 255, 0.9);
+}
+
+@keyframes raytTabGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22) inset, 0 10px 28px -10px rgba(255, 46, 136, 0.95), 0 0 34px -10px rgba(255, 201, 60, 0.75); }
+  50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.34) inset, 0 12px 34px -8px rgba(255, 46, 136, 1), 0 0 54px -4px rgba(255, 201, 60, 1); }
+}
+
+@keyframes raytTabPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.72); }
+}
+
+@media (max-width: 1100px) {
+  .topbar-tab { font-size: 17px; padding: 11px 18px; }
+}
+
+@media (max-width: 900px) {
+  .topbar__inner { gap: 12px; }
+  .topbar-tab { font-size: 15px; padding: 10px 14px; gap: 8px; }
+  .topbar-tab__pulse { width: 8px; height: 8px; }
+}
+
+@media (max-width: 640px) {
+  .topbar__inner { gap: 8px; }
+  .topbar__actions { gap: 6px; }
+  .brand__mark { width: 34px; height: 34px; font-size: 18px; }
+  .brand__text { display: none; }
+  .topbar-tab { font-size: 13px; padding: 9px 10px; gap: 6px; letter-spacing: 0.03em; }
+  .topbar-tab__pulse { width: 7px; height: 7px; }
+}
+
+/* ── Вкладка «Регистрация на ВС»: отдельный экран ─────── */
+
+.events-back-row { display: none; margin-bottom: 24px; }
+
+body.events-view main > *:not(#events) { display: none !important; }
+body.events-view .footer { display: none; }
+body.events-view #events {
+  min-height: calc(100vh - var(--header-h));
+  padding-top: calc(var(--header-h) + 46px);
+}
+body.events-view .events-back-row { display: flex; }
+body.events-view #events .events-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .ticker__track { animation: none; }
   .toast { animation: none; }
   .gallery__item img { transition: none; }
+  .topbar-tab, .topbar-tab__pulse { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
