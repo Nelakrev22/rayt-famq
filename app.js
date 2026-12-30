@@ -1140,7 +1140,7 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  if (navToggle) {
+  if (navToggle && nav) {
     navToggle.addEventListener('click', function () {
       var open = nav.classList.toggle('nav--open');
       topbar.classList.toggle('is-open', open);
