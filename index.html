@@ -31,7 +31,7 @@
         <span>Наш дискорд</span>
       </a>
       <div class="user-box" id="user-box"></div>
-      <button class="btn btn--ghost" type="button" data-open-admin>Панель</button>
+      <button class="btn btn--ghost" type="button" data-open-admin hidden>Админ меню</button>
       <button class="nav-toggle" type="button" id="nav-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
         <span aria-hidden="true"></span>
       </button>
@@ -274,20 +274,20 @@
         <a href="#apply">Заявка</a>
         <a href="#status">Статус заявки</a>
         <a data-discord-link href="#">Наш дискорд</a>
-        <a href="#" data-open-admin>Панель управления</a>
+        <a href="#" data-open-admin hidden>Админ меню</a>
       </nav>
     </div>
     <p class="footer__note">Фан-сайт семьи Rayt FAMQ. Не связан с Rockstar Games, Take-Two Interactive и администрацией GTA5RP. Все игровые названия принадлежат их правообладателям.</p>
   </div>
 </footer>
 
-<!-- Админ-панель -->
+<!-- Админ-меню -->
 <div class="modal" id="admin-modal" hidden>
   <div class="modal__backdrop" data-close-admin></div>
   <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
     <header class="admin__head">
-      <h2 id="admin-title">Панель управления</h2>
-      <button class="icon-btn" type="button" data-close-admin aria-label="Закрыть панель">✕</button>
+      <h2 id="admin-title">Админ меню</h2>
+      <button class="icon-btn" type="button" data-close-admin aria-label="Закрыть админ меню">✕</button>
     </header>
 
     <div class="admin__login" id="admin-login">
@@ -301,7 +301,7 @@
     </div>
 
     <div class="admin__body" id="admin-body" hidden>
-      <div class="tabs" role="tablist" aria-label="Разделы панели">
+      <div class="tabs" role="tablist" aria-label="Разделы админ-меню">
         <button type="button" role="tab" id="tab-apps" data-tab="apps" aria-selected="true" aria-controls="panel-apps">Анкеты <span class="badge" id="tab-apps-count">0</span></button>
         <button type="button" role="tab" id="tab-roster" data-tab="roster" aria-selected="false" aria-controls="panel-roster">Состав</button>
         <button type="button" role="tab" id="tab-data" data-tab="data" aria-selected="false" aria-controls="panel-data">Данные</button>
@@ -330,7 +330,7 @@
         <div class="data-warning" id="storage-warning" hidden>Хранилище браузера недоступно: изменения не сохранятся после перезагрузки страницы. Открой сайт в обычном браузере, чтобы данные сохранялись.</div>
 
         <div class="data-block">
-          <h3>Пароль панели</h3>
+          <h3>Пароль админ-меню</h3>
           <p>Новый пароль от 4 символов. Он хранится только в этом браузере.</p>
           <form class="row" id="password-form" novalidate>
             <label class="sr-only" for="new-password">Новый пароль</label>
