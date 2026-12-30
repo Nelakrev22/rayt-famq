@@ -466,6 +466,56 @@
     });
   })();
 
+  /* ── Вкладка «Регистрация на ВС» (Капты и сборы) ─────── */
+
+  var eventsView = false;
+
+  function setEventsView(open, opts) {
+    open = !!open;
+    opts = opts || {};
+    if (eventsView === open) {
+      if (open && window.scrollTo) window.scrollTo(0, 0);
+      return;
+    }
+    eventsView = open;
+    document.body.classList.toggle('events-view', open);
+    $$('[data-events-tab]').forEach(function (t) {
+      t.classList.toggle('is-active', open);
+      t.setAttribute('aria-selected', open ? 'true' : 'false');
+    });
+    if (open) {
+      if (window.scrollTo) window.scrollTo(0, 0);
+      refreshEvents();
+      try { window.history.replaceState(null, '', '#events'); } catch (e) {}
+    } else {
+      if (window.scrollTo) window.scrollTo(0, 0);
+      try { window.history.replaceState(null, '', opts.hash || (window.location.pathname + window.location.search)); } catch (e) {}
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var tab = e.target.closest('[data-events-tab]');
+    if (tab) {
+      e.preventDefault();
+      setEventsView(!eventsView);
+      return;
+    }
+    var back = e.target.closest('[data-events-back]');
+    if (back) {
+      e.preventDefault();
+      setEventsView(false);
+      return;
+    }
+    if (eventsView) {
+      var homeLink = e.target.closest('a.brand, a[href="#home"]');
+      if (homeLink) {
+        e.preventDefault();
+        setEventsView(false, { hash: '#home' });
+      }
+    }
+  });
+
   function renderAll() {
     renderStats();
     renderRoles();
@@ -2249,4 +2299,5 @@
     renderEvents();
     renderAll();
   }
+  if (window.location.hash === '#events') setEventsView(true);
 })();
