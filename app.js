@@ -492,7 +492,7 @@
   function updateAdminMenuAccess() {
     var allowed = canOpenAdminMenu();
     $$('[data-open-admin]').forEach(function (el) { el.hidden = !allowed; });
-    if (!allowed && adminModal && !adminModal.hidden) closeAdmin();
+    if (!allowed && typeof resetAdminMenuState === 'function') resetAdminMenuState();
   }
 
   function renderAccount() {
@@ -610,6 +610,7 @@
 
   function afterAuth(res) {
     saveAuthToken(res && res.token ? res.token : '');
+    adminAuthed = false;
     applyView = 'auto';
     applyUser(res && res.user ? res.user : null);
     if (pendingDiscord) {
@@ -1161,11 +1162,15 @@
   var adminLogin = $('#admin-login');
   var adminBody = $('#admin-body');
   var adminAuthed = false;
-  var adminPass = '';
   var currentTab = 'apps';
   var appsFilter = 'pending';
   var editingMemberId = null;
   var addingMember = false;
+
+  function resetAdminMenuState() {
+    adminAuthed = false;
+    if (adminModal && !adminModal.hidden) closeAdmin();
+  }
 
   function setLoginBusy(busy) {
     var btn = $('#login-form button[type=submit]');
@@ -1225,20 +1230,19 @@
   }
 
   function loadAdminData() {
-    return apiRequest('GET', '/api/admin/data', undefined, adminPass).then(function (data) {
+    return apiRequest('GET', '/api/admin/data', undefined, auth.token).then(function (data) {
       applyRemoteData(data);
       return data;
     });
   }
 
   function handleAdminError(err) {
-    if (err && err.status === 401) {
+    if (err && (err.status === 401 || err.status === 403)) {
       adminAuthed = false;
-      adminPass = '';
       adminLogin.hidden = false;
       adminBody.hidden = true;
       $('#admin-pass').value = '';
-      $('#login-err').textContent = 'Пароль изменился или сессия устарела — войди заново.';
+      $('#login-err').textContent = err.message || (err.status === 401 ? 'Сессия закончилась — войди в аккаунт заново.' : 'Нет доступа');
       $('#admin-pass').focus();
       return;
     }
@@ -1266,9 +1270,8 @@
 
     if (REMOTE) {
       setLoginBusy(true);
-      apiRequest('POST', '/api/admin/login', { password: value })
+      apiRequest('POST', '/api/admin/login', { password: value }, auth.token)
         .then(function () {
-          adminPass = value;
           return loadAdminData();
         })
         .then(function () {
@@ -1279,8 +1282,7 @@
         })
         .catch(function (err) {
           setLoginBusy(false);
-          adminPass = '';
-          if (err.status === 401) showLoginError('Неверный пароль. Проверь раскладку и попробуй снова.');
+          if (err.status === 401 && err.message === 'Неверный пароль') showLoginError('Неверный пароль. Проверь раскладку и попробуй снова.');
           else showLoginError(err.message || 'Не удалось войти');
         });
       return;
@@ -1387,7 +1389,7 @@
     var role = roleById(roleId);
 
     if (REMOTE) {
-      apiRequest('POST', '/api/admin/applications/accept', { id: appId, role: roleId }, adminPass)
+      apiRequest('POST', '/api/admin/applications/accept', { id: appId, role: roleId }, auth.token)
         .then(function (data) {
           applyRemoteData(data);
           toast('Принято: ' + app.nick + ' → ' + role.name);
@@ -1421,7 +1423,7 @@
     if (!rej) return;
 
     if (REMOTE) {
-      apiRequest('POST', '/api/admin/applications/reject', { id: appId }, adminPass)
+      apiRequest('POST', '/api/admin/applications/reject', { id: appId }, auth.token)
         .then(function (data) {
           applyRemoteData(data);
           toast('Заявка ' + rej.code + ' отклонена');
@@ -1549,7 +1551,7 @@
       editingMemberId = null;
 
       if (REMOTE) {
-        apiRequest('DELETE', '/api/admin/members', { id: id }, adminPass)
+        apiRequest('DELETE', '/api/admin/members', { id: id }, auth.token)
           .then(function (data) {
             applyRemoteData(data);
             toast('Участник удалён из состава');
@@ -1597,8 +1599,8 @@
     if (REMOTE) {
       var id = memberForm.getAttribute('data-member-id');
       var req = mode === 'edit'
-        ? apiRequest('PUT', '/api/admin/members', { id: id, nick: nick, role: roleId, statik: statik, since: since }, adminPass)
-        : apiRequest('POST', '/api/admin/members', { nick: nick, role: roleId, statik: statik, since: since }, adminPass);
+        ? apiRequest('PUT', '/api/admin/members', { id: id, nick: nick, role: roleId, statik: statik, since: since }, auth.token)
+        : apiRequest('POST', '/api/admin/members', { nick: nick, role: roleId, statik: statik, since: since }, auth.token);
       req.then(function (data) {
         editingMemberId = null;
         addingMember = false;
@@ -1638,6 +1640,10 @@
 
   $('#password-form').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (REMOTE) {
+      toast('Пароль админ-меню теперь — пароль твоего аккаунта');
+      return;
+    }
     var input = $('#new-password');
     var value = input.value;
     if (value.length < 4) {
@@ -1645,18 +1651,6 @@
       input.focus();
       return;
     }
-
-    if (REMOTE) {
-      apiRequest('POST', '/api/admin/password', { password: value }, adminPass)
-        .then(function () {
-          adminPass = value;
-          input.value = '';
-          toast('Пароль админ-меню изменён');
-        })
-        .catch(handleAdminError);
-      return;
-    }
-
     state.password = value;
     saveLocal();
     input.value = '';
@@ -1692,7 +1686,7 @@
         addingMember = false;
 
         if (REMOTE) {
-          apiRequest('POST', '/api/admin/import', { members: parsed.members, applications: parsed.applications, counter: parsed.counter }, adminPass)
+          apiRequest('POST', '/api/admin/import', { members: parsed.members, applications: parsed.applications, counter: parsed.counter }, auth.token)
             .then(function (data) {
               applyRemoteData(data);
               toast('Данные загружены из файла');
@@ -1717,7 +1711,7 @@
     if (!window.confirm('Добавить демо-участников и демо-анкеты? Вымышленные записи появятся в составе и в анкетах.')) return;
 
     if (REMOTE) {
-      apiRequest('POST', '/api/admin/demo', {}, adminPass)
+      apiRequest('POST', '/api/admin/demo', {}, auth.token)
         .then(function (data) {
           applyRemoteData(data);
           toast('Демо-данные добавлены');
@@ -1770,7 +1764,7 @@
     if (!window.confirm('Сбросить всё: удалить все заявки и весь состав? Это действие нельзя отменить.')) return;
 
     if (REMOTE) {
-      apiRequest('POST', '/api/admin/reset', {}, adminPass)
+      apiRequest('POST', '/api/admin/reset', {}, auth.token)
         .then(function (data) {
           applyRemoteData(data);
           toast('Данные сброшены к начальному состоянию');
@@ -1796,6 +1790,14 @@
     }
     var warning = $('#storage-warning');
     if (warning) warning.hidden = REMOTE || storageAvailable;
+    var pwBlock = $('#password-block');
+    if (pwBlock) pwBlock.hidden = REMOTE;
+    var loginNote = $('#admin-login-note');
+    if (loginNote) {
+      loginNote.textContent = REMOTE
+        ? 'Подтверди пароль от своего аккаунта на сайте, чтобы управлять заявками и составом семьи.'
+        : 'Введите пароль, чтобы рассматривать заявки и управлять составом семьи.';
+    }
   }
 
   function renderAdmin() {
@@ -1814,6 +1816,7 @@
     } catch (err) { /* игнорируем некорректные данные */ }
   });
 
+  renderModeNote();
   renderTicker();
   initAuth();
   if (REMOTE) refreshPublic();
