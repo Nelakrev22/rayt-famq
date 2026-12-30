@@ -523,7 +523,8 @@
     if (!d.enabled) {
       disc.innerHTML = '<p class="auth-account__hint">Синхронизация с Discord пока не настроена администратором.</p>';
     } else if (d.linked) {
-      disc.innerHTML = '<p class="auth-account__ok">Discord привязан — ник на сервере будет как на сайте: <b>' + esc(u.nick) + '</b></p>';
+      disc.innerHTML = '<p class="auth-account__ok">Discord привязан — ник на сервере будет как на сайте: <b>' + esc(u.nick) + '</b></p>' +
+        '<button class="btn btn--outline btn--sm" type="button" data-unlink-discord>Отвязать Discord</button>';
     } else if (d.linkUrl) {
       disc.innerHTML = '<p class="auth-account__hint">Привяжи Discord — и ник на нашем сервере автоматически станет как на сайте.</p>' +
         '<a class="btn btn--discord btn--sm" href="' + esc(API_BASE + d.linkUrl) + '" target="_blank" rel="noopener noreferrer">Привязать Discord</a>';
@@ -644,6 +645,24 @@
     });
   }
 
+  function unlinkDiscord(btn) {
+    if (!auth.user || !auth.token) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Отвязываем…'; }
+    authRequest('POST', '/api/auth/discord/unlink', {}).then(function (res) {
+      applyUser(res.user || null);
+      toast(res.unlinked ? 'Discord отвязан от аккаунта' : 'Discord и так не был привязан');
+    }, function (err) {
+      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Отвязать Discord'; }
+      if (err && err.status === 401) {
+        saveAuthToken('');
+        applyUser(null);
+        toast('Сессия устарела — войди заново');
+      } else {
+        toast((err && err.message) || 'Не удалось отвязать Discord');
+      }
+    });
+  }
+
   function handleDiscordReturn() {
     var params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
@@ -699,8 +718,9 @@
 
   (function bindAuthUi() {
     document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick], [data-discord-link]') : null;
+      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick], [data-discord-link], [data-unlink-discord]') : null;
       if (!t) return;
+      if (t.hasAttribute('data-unlink-discord')) { e.preventDefault(); unlinkDiscord(t); return; }
       if (t.hasAttribute('data-discord-link')) {
         if (!REMOTE) return;
         if (!auth.user) {
