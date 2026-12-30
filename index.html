@@ -423,6 +423,16 @@
           <div><dt>Игровой ник</dt><dd id="acc-nick"></dd></div>
           <div><dt>Заявка</dt><dd id="acc-app"></dd></div>
         </dl>
+        <form class="auth-nick-form" id="acc-nick-form" hidden novalidate>
+          <label for="acc-nick-input">Новый игровой ник</label>
+          <div class="auth-nick-form__row">
+            <input id="acc-nick-input" name="nick" type="text" maxlength="32" placeholder="Tommy_Rayt" autocomplete="off">
+            <button class="btn btn--primary btn--sm" type="submit">Сохранить</button>
+          </div>
+          <p class="field__err" id="acc-nick-err" role="alert"></p>
+          <p class="auth-account__hint">Формат Имя_Фамилия, например Tommy_Rayt. Если Discord привязан — ник обновится и на сервере Discord.</p>
+          <button class="link-btn auth-nick-form__cancel" type="button" data-cancel-nick>Отмена</button>
+        </form>
         <div class="auth-account__discord" id="acc-discord"></div>
         <button class="btn btn--outline btn--sm" type="button" data-logout>Выйти</button>
       </div>
