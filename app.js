@@ -428,7 +428,11 @@
     if (!host || !auth.user) return;
     var u = auth.user;
     $('#acc-login').textContent = u.login;
-    $('#acc-nick').textContent = u.nick;
+    $('#acc-nick').innerHTML = esc(u.nick) + ' <button type="button" class="link-btn nick-edit-btn" data-edit-nick>Изменить</button>';
+    var nickFormEl = $('#acc-nick-form');
+    if (nickFormEl) nickFormEl.hidden = true;
+    var nickErrEl = $('#acc-nick-err');
+    if (nickErrEl) nickErrEl.textContent = '';
 
     var appEl = $('#acc-app');
     var app = u.application;
@@ -615,7 +619,7 @@
 
   (function bindAuthUi() {
     document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me]') : null;
+      var t = e.target && e.target.closest ? e.target.closest('[data-open-auth], [data-open-account], [data-logout], [data-auth-tab], [data-refresh-me], [data-edit-nick], [data-cancel-nick]') : null;
       if (!t) return;
       if (t.hasAttribute('data-open-auth')) { e.preventDefault(); openAuth(t.getAttribute('data-open-auth') || 'login'); return; }
       if (t.hasAttribute('data-open-account')) { e.preventDefault(); openAuth('account'); return; }
@@ -627,6 +631,24 @@
         return;
       }
       if (t.hasAttribute('data-refresh-me')) { e.preventDefault(); refreshMe(false); return; }
+      if (t.hasAttribute('data-edit-nick')) {
+        e.preventDefault();
+        var nf = $('#acc-nick-form');
+        if (nf) {
+          nf.hidden = false;
+          var inp = $('#acc-nick-input');
+          var errEl = $('#acc-nick-err');
+          if (errEl) errEl.textContent = '';
+          if (inp) { inp.value = auth.user ? auth.user.nick : ''; inp.focus(); inp.select(); }
+        }
+        return;
+      }
+      if (t.hasAttribute('data-cancel-nick')) {
+        e.preventDefault();
+        var nf2 = $('#acc-nick-form');
+        if (nf2) nf2.hidden = true;
+        return;
+      }
     });
 
     document.addEventListener('keydown', function (e) {
@@ -715,6 +737,42 @@
           setBtnBusy(btn, false, 'Зарегистрироваться');
           if (err.data && err.data.fields) { showAuthErrors(regForm, err.data.fields); return; }
           $('#auth-reg-err').textContent = err.message || 'Не удалось зарегистрироваться';
+        });
+      });
+    }
+
+    var nickForm = $('#acc-nick-form');
+    if (nickForm) {
+      nickForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var input = $('#acc-nick-input');
+        var err = $('#acc-nick-err');
+        err.textContent = '';
+        var nick = String(input.value || '').trim();
+        if (!/^[A-Za-zА-Яа-яЁё0-9]{2,16}_[A-Za-zА-Яа-яЁё0-9]{2,16}$/.test(nick)) {
+          err.textContent = 'Ник в формате Имя_Фамилия, например Tommy_Rayt';
+          input.focus();
+          return;
+        }
+        if (auth.user && nick === auth.user.nick) {
+          err.textContent = 'Это уже твой ник';
+          input.focus();
+          return;
+        }
+        var btn = nickForm.querySelector('button[type=submit]');
+        setBtnBusy(btn, true, 'Сохраняем…');
+        authRequest('POST', '/api/auth/nick', { nick: nick }).then(function (res) {
+          setBtnBusy(btn, false, 'Сохранить');
+          applyUser(res.user || null);
+          if (res.discordSynced) toast('Ник изменён и обновлён на сервере Discord: ' + nick);
+          else if (res.user && res.user.discord && res.user.discord.linked) toast('Ник изменён. На сервере Discord ник обновить не удалось (например, ты владелец сервера или роль бота ниже твоей).');
+          else toast('Ник изменён: ' + nick);
+        }, function (err2) {
+          setBtnBusy(btn, false, 'Сохранить');
+          var msg = (err2 && err2.message) || 'Не удалось изменить ник';
+          if (err2 && err2.data && err2.data.fields && err2.data.fields.nick) msg = err2.data.fields.nick;
+          err.textContent = msg;
+          input.focus();
         });
       });
     }
