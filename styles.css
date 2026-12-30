@@ -2333,23 +2333,69 @@ button { cursor: pointer; }
   50% { opacity: 0.45; transform: scale(0.72); }
 }
 
+/* Вкладка «Состав семьи» в оформлении кнопки «Наш дискорд» */
+.topbar-tab--discord {
+  background: rgba(88, 101, 242, 0.22);
+  color: #c9ceff;
+  box-shadow: inset 0 0 0 1px rgba(88, 101, 242, 0.85), 0 10px 28px -12px rgba(88, 101, 242, 0.95);
+  animation: raytTabGlowDiscord 2.2s ease-in-out infinite;
+}
+
+.topbar-tab--discord:hover {
+  background: #5865f2;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(88, 101, 242, 0.9), 0 10px 30px -10px rgba(88, 101, 242, 1);
+}
+
+.topbar-tab--discord .topbar-tab__pulse {
+  background: #c9ceff;
+  box-shadow: 0 0 0 2px rgba(11, 5, 18, 0.55), 0 0 10px rgba(201, 206, 255, 0.9);
+}
+
+.topbar-tab--discord.is-active,
+.topbar-tab--discord[aria-selected="true"] {
+  background: #5865f2;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(88, 101, 242, 0.9), 0 0 0 2px #0b0512, 0 0 0 4px var(--cyan), 0 0 44px -6px rgba(88, 101, 242, 0.95);
+}
+
+@keyframes raytTabGlowDiscord {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(88, 101, 242, 0.85), 0 8px 22px -14px rgba(88, 101, 242, 0.85); }
+  50% { box-shadow: inset 0 0 0 1px rgba(88, 101, 242, 1), 0 10px 30px -10px rgba(88, 101, 242, 1), 0 0 24px -8px rgba(88, 101, 242, 0.9); }
+}
+
 @media (max-width: 1100px) {
   .topbar-tab { font-size: 17px; padding: 11px 18px; }
 }
 
 @media (max-width: 900px) {
   .topbar__inner { gap: 12px; }
-  .topbar-tab { font-size: 15px; padding: 10px 14px; gap: 8px; }
-  .topbar-tab__pulse { width: 8px; height: 8px; }
+  .topbar__tabs { gap: 8px; }
+  .topbar-tab { font-size: 13px; padding: 9px 12px; gap: 7px; }
+  .topbar-tab__pulse { width: 6px; height: 6px; }
+}
+
+@media (max-width: 760px) {
+  .btn--discord-top span { display: none; }
+  .btn--discord-top { padding: 10px 12px; }
 }
 
 @media (max-width: 640px) {
-  .topbar__inner { gap: 8px; }
+  .topbar__inner { gap: 5px; width: calc(100% - 24px); }
+  .topbar__tabs { gap: 5px; }
   .topbar__actions { gap: 6px; }
   .brand__mark { width: 34px; height: 34px; font-size: 18px; }
   .brand__text { display: none; }
-  .topbar-tab { font-size: 13px; padding: 9px 10px; gap: 6px; letter-spacing: 0.03em; }
-  .topbar-tab__pulse { width: 7px; height: 7px; }
+  .topbar-tab { font-size: 11px; padding: 7px 8px; gap: 4px; letter-spacing: 0.02em; }
+  .topbar-tab__pulse { display: none; }
+  .user-box .btn--ghost { padding: 8px 10px; }
+}
+
+@media (max-width: 380px) {
+  .topbar__inner { width: calc(100% - 16px); gap: 4px; }
+  .topbar__tabs { gap: 4px; }
+  .topbar-tab { font-size: 10px; padding: 6px 6px; gap: 3px; }
+  .user-box .btn--ghost { padding: 8px 8px; }
 }
 
 /* ── Вкладка «Регистрация на ВС»: отдельный экран ─────── */
@@ -2368,6 +2414,22 @@ body.events-view #events {
 }
 body.events-view .events-back-row { display: flex; }
 body.events-view #events .events-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+/* ── Вкладка «Состав семьи»: отдельный экран ──────────── */
+
+/* На главной страницы состава нет — он открывается только вкладкой в шапке */
+.section#roster { display: none; }
+
+.roster-back-row { display: none; margin-bottom: 24px; }
+
+body.roster-view main > *:not(#roster) { display: none !important; }
+body.roster-view .footer { display: none; }
+body.roster-view #roster {
+  display: block;
+  min-height: calc(100vh - var(--header-h));
+  padding-top: calc(var(--header-h) + 46px);
+}
+body.roster-view .roster-back-row { display: flex; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
