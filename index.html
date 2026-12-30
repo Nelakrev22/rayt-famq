@@ -25,6 +25,10 @@
         <span class="topbar-tab__pulse" aria-hidden="true"></span>
         <span class="topbar-tab__label">Регистрация на ВС</span>
       </button>
+      <button class="topbar-tab topbar-tab--discord" id="roster-tab" type="button" role="tab" aria-selected="false" aria-controls="roster" data-roster-tab>
+        <span class="topbar-tab__pulse" aria-hidden="true"></span>
+        <span class="topbar-tab__label">Состав семьи</span>
+      </button>
     </nav>
 
     <div class="topbar__actions">
@@ -147,9 +151,12 @@
     </div>
   </section>
 
-  <!-- Состав -->
+  <!-- Состав (открывается вкладкой «Состав семьи» в шапке) -->
   <section class="section" id="roster">
     <div class="container">
+      <div class="roster-back-row">
+        <button class="btn btn--outline btn--sm" type="button" data-roster-back>← На главную</button>
+      </div>
       <div class="section__head">
         <p class="kicker">Состав семьи</p>
         <h2>Кто в деле</h2>
