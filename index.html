@@ -6,6 +6,9 @@
   <title>Rayt FAMQ — семья на GTA5RP</title>
   <meta name="description" content="Rayt FAMQ — семья на GTA5RP. Состав семьи, роли Босс, Заместитель, Main, Academy и приём заявок онлайн.">
   <meta name="theme-color" content="#09060f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -70,6 +73,18 @@
     </div>
   </div>
 
+  <!-- Новости -->
+  <section class="section section--alt" id="news">
+    <div class="container">
+      <div class="section__head">
+        <p class="kicker">Новости семьи</p>
+        <h2>Что нового</h2>
+        <p class="section__lead">Объявления от босса и заместителя — дублируются в наш Discord.</p>
+      </div>
+      <div class="news-list" id="news-list"></div>
+    </div>
+  </section>
+
   <!-- О семье -->
   <section class="section" id="about">
     <div class="container">
@@ -117,6 +132,17 @@
         <p class="kicker">Состав семьи</p>
         <h2>Кто в деле</h2>
         <p class="section__lead">Актуальный список участников Rayt FAMQ. Сюда попадают все, чью заявку принял босс или заместитель.</p>
+      </div>
+      <div class="roster-tools">
+        <div class="filter-row" id="roster-filter" role="tablist" aria-label="Фильтр состава по ролям">
+          <button type="button" class="chip is-active" data-roster-filter="all">Все</button>
+          <button type="button" class="chip" data-roster-filter="boss">Босс</button>
+          <button type="button" class="chip" data-roster-filter="deputy">Заместитель</button>
+          <button type="button" class="chip" data-roster-filter="main">Main</button>
+          <button type="button" class="chip" data-roster-filter="academy">Academy</button>
+        </div>
+        <label class="sr-only" for="roster-search">Поиск по составу</label>
+        <input id="roster-search" class="roster-search" type="search" placeholder="Поиск по нику или статику" maxlength="40" autocomplete="off">
       </div>
       <div id="roster-groups"></div>
     </div>
@@ -247,6 +273,92 @@
       </div>
     </div>
   </section>
+
+  <!-- События -->
+  <section class="section" id="events">
+    <div class="container">
+      <div class="section__head">
+        <p class="kicker">Капты и сборы</p>
+        <h2>События семьи</h2>
+        <p class="section__lead">Записи на ближайшие события. Записаться можно прямо здесь или кнопками в Discord.</p>
+      </div>
+      <div class="events-list" id="events-list"></div>
+    </div>
+  </section>
+
+  <!-- Галерея -->
+  <section class="section section--alt" id="gallery">
+    <div class="container">
+      <div class="section__head">
+        <p class="kicker">Галерея</p>
+        <h2>Атмосфера Rayt FAMQ</h2>
+        <p class="section__lead">Кадры с каптов, сборов и вечерних покатушек. Нажми на картинку, чтобы открыть крупнее.</p>
+      </div>
+      <div class="gallery" id="gallery-grid">
+        <button type="button" class="gallery__item" data-full="assets/gallery/1.jpg" aria-label="Открыть кадр «Ночной город»">
+          <img src="assets/gallery/1.jpg" alt="Ночной город Rayt FAMQ" loading="lazy">
+          <span class="gallery__cap">Ночной город</span>
+        </button>
+        <button type="button" class="gallery__item" data-full="assets/gallery/2.jpg" aria-label="Открыть кадр «Наш район»">
+          <img src="assets/gallery/2.jpg" alt="Наш район" loading="lazy">
+          <span class="gallery__cap">Наш район</span>
+        </button>
+        <button type="button" class="gallery__item" data-full="assets/gallery/3.jpg" aria-label="Открыть кадр «Сбор семьи»">
+          <img src="assets/gallery/3.jpg" alt="Сбор семьи" loading="lazy">
+          <span class="gallery__cap">Сбор семьи</span>
+        </button>
+        <button type="button" class="gallery__item" data-full="assets/gallery/4.jpg" aria-label="Открыть кадр «Ночные огни»">
+          <img src="assets/gallery/4.jpg" alt="Ночные огни" loading="lazy">
+          <span class="gallery__cap">Ночные огни</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Правила и FAQ -->
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section__head">
+        <p class="kicker">Полезно знать</p>
+        <h2>Правила и частые вопросы</h2>
+        <p class="section__lead">Коротко о том, как устроена семья и как проходит набор.</p>
+      </div>
+      <div class="faq">
+        <details class="faq__item" open>
+          <summary>Какие правила в семье?</summary>
+          <p>Своих не сливаем и не бросаем: в замесе, на капте и в разборе мы держимся вместе. Соблюдаем правила сервера GTA5RP, слушаемся босса и заместителя, на сборы приходит вся семья. Токсик, читы, обман и вынос мусора из-за спины — сразу на выход.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Как подать заявку и сколько её рассматривают?</summary>
+          <p>Зарегистрируйся на сайте, заполни анкету в разделе «Заявка» и сохрани её номер. Босс или заместитель рассмотрит её и примет решение — статус можно проверить по номеру заявки на этой же странице.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Какие роли есть в семье?</summary>
+          <p>Четыре ступени: Босс, Заместитель, Main и Academy. Новички приходят как Academy на испытательный срок и растут до Main, если доказывают, что на них можно положиться.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Зачем привязывать Discord?</summary>
+          <p>С привязанным Discord бот автоматически выставит ник на нашем сервере как на сайте, откроет кнопку «Наш дискорд» и позволит записываться на события. Привязать и отвязать Discord можно в личном кабинете.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Как изменить игровой ник?</summary>
+          <p>В личном кабинете нажми «Изменить» рядом с игровым ником и укажи новый в формате Имя_Фамилия. Если Discord привязан — ник обновится и на сервере Discord.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Как сменить или восстановить пароль?</summary>
+          <p>Сменить пароль можно в личном кабинете кнопкой «Сменить пароль». Если пароль забыт — напиши боссу или заместителю: он сбросит пароль и выдаст временный, который потом можно поменять.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Как попасть на событие?</summary>
+          <p>Записи на капты и сборы публикуются в Discord и на сайте в разделе «События». Нажми «Присоединиться» здесь или кнопку под постом в Discord — ты появишься в списке участников.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Я не в семье — можно ли участвовать в событиях?</summary>
+          <p>Записаться через сайт можно только участникам с привязанным Discord. Но если ты хочешь в семью — начни с заявки: принятых добавляют в состав и на сервер.</p>
+        </details>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="footer">
@@ -288,6 +400,8 @@
       <div class="tabs" role="tablist" aria-label="Разделы админ-меню">
         <button type="button" role="tab" id="tab-apps" data-tab="apps" aria-selected="true" aria-controls="panel-apps">Анкеты <span class="badge" id="tab-apps-count">0</span></button>
         <button type="button" role="tab" id="tab-roster" data-tab="roster" aria-selected="false" aria-controls="panel-roster">Состав</button>
+        <button type="button" role="tab" id="tab-news" data-tab="news" aria-selected="false" aria-controls="panel-news">Новости</button>
+        <button type="button" role="tab" id="tab-audit" data-tab="audit" aria-selected="false" aria-controls="panel-audit">Журнал</button>
         <button type="button" role="tab" id="tab-data" data-tab="data" aria-selected="false" aria-controls="panel-data">Данные</button>
       </div>
 
@@ -307,6 +421,23 @@
         </div>
         <div id="member-form-slot"></div>
         <div id="admin-members"></div>
+      </section>
+
+      <section class="tab-panel" id="panel-news" data-panel="news" role="tabpanel" aria-labelledby="tab-news" hidden>
+        <form class="admin-form admin-form--news" id="news-form" novalidate>
+          <label class="sr-only" for="news-title">Заголовок новости</label>
+          <input id="news-title" name="title" type="text" maxlength="100" placeholder="Заголовок новости" required>
+          <label class="sr-only" for="news-text">Текст новости</label>
+          <textarea id="news-text" name="text" rows="4" maxlength="1800" placeholder="Текст новости (переносы строк сохраняются)" required></textarea>
+          <label class="sr-only" for="news-channel">Канал в Discord</label>
+          <select id="news-channel" name="channelId"><option value="">Не публиковать в Discord</option></select>
+          <button class="btn btn--primary btn--sm" type="submit">Опубликовать</button>
+        </form>
+        <div id="admin-news"></div>
+      </section>
+
+      <section class="tab-panel" id="panel-audit" data-panel="audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+        <div id="admin-audit"></div>
       </section>
 
       <section class="tab-panel" id="panel-data" data-panel="data" role="tabpanel" aria-labelledby="tab-data" hidden>
@@ -418,10 +549,33 @@
           <button class="link-btn auth-nick-form__cancel" type="button" data-cancel-nick>Отмена</button>
         </form>
         <div class="auth-account__discord" id="acc-discord"></div>
+        <div class="auth-account__password">
+          <button class="btn btn--outline btn--sm" type="button" data-toggle-password-form>Сменить пароль</button>
+          <form class="auth-nick-form" id="acc-password-form" hidden novalidate>
+            <label for="acc-pass-current">Текущий пароль</label>
+            <input id="acc-pass-current" name="currentPassword" type="password" autocomplete="current-password" maxlength="64" placeholder="Текущий пароль" required>
+            <label for="acc-pass-new">Новый пароль</label>
+            <input id="acc-pass-new" name="newPassword" type="password" autocomplete="new-password" maxlength="64" placeholder="Новый пароль — от 6 символов" required>
+            <label for="acc-pass-repeat">Повтори новый пароль</label>
+            <input id="acc-pass-repeat" name="repeatPassword" type="password" autocomplete="new-password" maxlength="64" placeholder="Ещё раз новый пароль" required>
+            <div class="auth-nick-form__row">
+              <button class="btn btn--primary btn--sm" type="submit">Сохранить пароль</button>
+              <button class="link-btn auth-nick-form__cancel" type="button" data-cancel-password-form>Отмена</button>
+            </div>
+            <p class="field__err" id="acc-pass-err" role="alert"></p>
+            <p class="auth-account__hint">От 6 до 64 символов. Этот же пароль подтверждает вход в админ-меню. Если пароль забыт — попроси босса или заместителя сбросить его.</p>
+          </form>
+        </div>
         <button class="btn btn--outline btn--sm" type="button" data-logout>Выйти</button>
       </div>
     </div>
   </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lightbox__backdrop" data-close-lightbox></div>
+  <img class="lightbox__img" id="lightbox-img" src="" alt="">
+  <button class="icon-btn lightbox__close" type="button" data-close-lightbox aria-label="Закрыть просмотр">✕</button>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
