@@ -2405,58 +2405,6 @@
     document.body.appendChild(layer);
   }
 
-  function initNewYear() {
-    var root = $('#ny-greet');
-    if (!root) return;
-    var out = {
-      days: $('[data-ny="days"]', root),
-      hours: $('[data-ny="hours"]', root),
-      minutes: $('[data-ny="minutes"]', root),
-      seconds: $('[data-ny="seconds"]', root)
-    };
-    var titleEl = $('#ny-title', root);
-    var labelEl = $('#ny-countdown-label', root);
-    var MSK = 3 * 3600 * 1000;
-    var lastKey = '';
-
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
-
-    function tick() {
-      var now = new Date();
-      var nowMs = now.getTime();
-      var utcYear = now.getUTCFullYear();
-      var nyStart = Date.UTC(utcYear, 0, 1) - MSK;
-      var sinceNy = nowMs - nyStart;
-      var holiday = sinceNy >= 0 && sinceNy < 86400000;
-
-      var target = Date.UTC(utcYear, 11, 31, 21, 0, 0);
-      if (nowMs >= target) target = Date.UTC(utcYear + 1, 11, 31, 21, 0, 0);
-      var diff = holiday ? 0 : Math.max(0, target - nowMs);
-
-      var d = Math.floor(diff / 86400000);
-      var h = Math.floor((diff % 86400000) / 3600000);
-      var m = Math.floor((diff % 3600000) / 60000);
-      var s = Math.floor((diff % 60000) / 1000);
-      var key = pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s) + ':' + (holiday ? '1' : '0');
-      if (key === lastKey) return;
-      lastKey = key;
-
-      if (out.days) out.days.textContent = pad(d);
-      if (out.hours) out.hours.textContent = pad(h);
-      if (out.minutes) out.minutes.textContent = pad(m);
-      if (out.seconds) out.seconds.textContent = pad(s);
-      root.classList.toggle('is-holiday', holiday);
-      if (titleEl) titleEl.textContent = holiday ? 'С Новым годом!' : 'С наступающим Новым годом!';
-      if (labelEl) labelEl.textContent = holiday ? 'Праздник уже наступил' : 'До Нового года осталось';
-    }
-
-    tick();
-    setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) tick();
-    });
-  }
-
   if ('serviceWorker' in navigator && REMOTE) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -2464,7 +2412,6 @@
   }
 
   initSnow();
-  initNewYear();
   renderModeNote();
   renderTicker();
   initAuth();
